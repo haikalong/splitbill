@@ -1,4 +1,4 @@
-# Patungan Makan Bareng
+# Splitbill
 
 Website pencatat patungan saat makan atau jalan bareng. Utang dicatat per pasangan, dan utang dua arah saling dikurangi.
 
