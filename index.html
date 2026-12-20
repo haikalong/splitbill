@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00796B">
+<title>Patungan Makan Bareng</title>
+<style>
+  :root{
+    --teal:#00796B; --teal-d:#004D40; --teal-l:#E0F2F1;
+    --red:#C62828; --red-l:#FDECEA; --orange:#E65100; --orange-l:#FFF3E0;
+    --purple:#6A1B9A; --purple-l:#F3E5F5; --blue:#3B5AA9; --blue-l:#E8EEFB;
+    --green:#2E7D32; --green-l:#E8F5E9;
+    --ink:#1F2933; --muted:#6B7280; --line:#E5E7EB; --bg:#F5F7F7; --card:#fff;
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
+  header{background:linear-gradient(135deg,var(--teal) 0%,#26A69A 60%,#4DB6AC 100%);color:#fff;padding:20px 18px 54px;position:relative}
+  header h1{margin:0;font-size:21px;letter-spacing:.2px;padding-right:96px}
+  header p{margin:4px 0 0;opacity:.9;font-size:13px}
+  .refresh{position:absolute;right:14px;top:18px;background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer}
+  main{max-width:720px;margin:-38px auto 0;padding:0 14px 110px;position:relative;z-index:1}
+  .banner{background:rgba(255,255,255,.95);color:var(--orange);border-radius:10px;padding:8px 10px;font-size:12px;margin-top:10px;font-weight:600}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{border-radius:var(--r);padding:14px;background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.06);border-top:5px solid}
+  .kpi .l{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .kpi .v{font-size:22px;font-weight:800;margin-top:6px}
+  .k1{border-color:var(--red)} .k1 .v{color:var(--red)}
+  .k2{border-color:var(--orange)} .k2 .v{color:var(--orange)}
+  .k3{border-color:var(--purple)} .k3 .v{color:var(--purple)}
+  .k4{border-color:var(--teal)} .k4 .v{color:var(--teal)}
+  section{background:var(--card);border-radius:var(--r);padding:16px;margin-top:14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  section h2{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .debt{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--red-l);margin-bottom:8px}
+  .debt .who{flex:1;font-weight:600}
+  .debt .who small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+  .debt .amt{font-weight:800;color:var(--red);white-space:nowrap}
+  .btn{border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer}
+  .btn-s{padding:7px 10px;font-size:12px}
+  .btn-teal{background:var(--teal);color:#fff}
+  .btn-ghost{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
+  .btn-red{background:var(--red);color:#fff}
+  .btn:disabled{opacity:.5}
+  .ok-list{font-size:14px;color:var(--green)}
+  .ok-list div{padding:6px 0;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between}
+  .empty{padding:14px;text-align:center;color:var(--green);background:var(--green-l);border-radius:12px;font-weight:600}
+  .person{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .person:last-child{border:0}
+  .person .nm{font-weight:700}
+  .bars{display:flex;flex-direction:column;gap:4px;font-size:12px}
+  .bar{height:18px;border-radius:6px;display:flex;align-items:center;padding:0 6px;color:#fff;font-weight:700;min-width:fit-content;white-space:nowrap}
+  .bar.o{background:var(--red)} .bar.i{background:var(--green)} .bar.z{background:#CFD8DC;color:#455A64}
+  label{display:block;font-size:13px;font-weight:700;color:#374151;margin:12px 0 6px}
+  input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--teal)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg{display:flex;background:var(--teal-l);border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font-weight:700;color:var(--teal-d);font-size:14px;cursor:pointer}
+  .seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);color:var(--teal)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer;color:#374151}
+  .chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .menu-row{display:grid;grid-template-columns:1fr 1fr 1fr 36px;gap:6px;margin-bottom:6px}
+  .menu-row input,.menu-row select{padding:10px;font-size:14px}
+  .x{border:0;background:var(--red-l);color:var(--red);border-radius:8px;font-weight:800;cursor:pointer}
+  .preview{margin-top:12px;background:var(--blue-l);border-radius:12px;padding:12px;font-size:14px}
+  .preview div{display:flex;justify-content:space-between;padding:3px 0}
+  .preview .warn{color:var(--orange);display:block}
+  .submit{width:100%;margin-top:16px;padding:14px;font-size:16px}
+  .hist{padding:12px 0;border-bottom:1px solid var(--line)}
+  .hist:last-child{border:0}
+  .hist .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+  .hist .meta{font-size:12px;color:var(--muted);margin-top:3px}
+  .tag{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-right:6px}
+  .tag.m{background:var(--orange-l);color:var(--orange)} .tag.t{background:var(--green-l);color:var(--green)} .tag.s{background:var(--purple-l);color:var(--purple)}
+  .hist details{font-size:13px;margin-top:6px;color:#374151}
+  .hist details div{display:flex;justify-content:space-between;padding:2px 0}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+  nav button{flex:1;border:0;background:none;padding:8px 4px;font-size:12px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-radius:10px}
+  nav button .ic{font-size:20px;line-height:1}
+  nav button.on{color:var(--teal);background:var(--teal-l)}
+  .page{display:none}.page.on{display:block}
+  .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90%;display:none}
+  .toast.err{background:var(--red)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+  .modal .box{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:360px}
+  .modal h3{margin:0 0 6px}
+  .modal p{margin:0;color:var(--muted);font-size:14px}
+  .loading{text-align:center;color:var(--muted);padding:30px}
+  .small{font-size:12px;color:var(--muted)}
+  .addm{display:flex;gap:8px;margin-top:8px}
+  .addm input{flex:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>Patungan Makan Bareng</h1>
+  <p id="sub">Memuat data…</p>
+  <button class="refresh" onclick="muat()">↻ Muat ulang</button>
+  <div id="demo" class="banner" style="display:none">Mode contoh: alamat Apps Script belum diisi. Data hanya peragaan dan tidak tersimpan.</div>
+</header>
+
+<main>
+
+  <!-- RINGKASAN -->
+  <div class="page on" id="p-ringkasan">
+    <div class="kpis">
+      <div class="kpi k1"><div class="l">Utang belum beres</div><div class="v" id="k1">-</div></div>
+      <div class="kpi k2"><div class="l">Pasangan berutang</div><div class="v" id="k2">-</div></div>
+      <div class="kpi k3"><div class="l">Makan tercatat</div><div class="v" id="k3">-</div></div>
+      <div class="kpi k4"><div class="l">Total belanja</div><div class="v" id="k4">-</div></div>
+    </div>
+
+    <section>
+      <h2><span class="dot" style="background:var(--red)"></span>Siapa berutang ke siapa</h2>
+      <div id="utang"><div class="loading">Memuat…</div></div>
+      <details style="margin-top:8px"><summary class="small" style="cursor:pointer">Lihat pasangan yang sudah beres</summary><div class="ok-list" id="beres"></div></details>
+    </section>
+
+    <section>
+      <h2><span class="dot" style="background:var(--blue)"></span>Rekap per orang</h2>
+      <div id="orang"></div>
+      <p class="small" style="margin:10px 0 0"><span style="color:var(--red);font-weight:700">Merah</span> = harus bayar, <span style="color:var(--green);font-weight:700">hijau</span> = akan menerima.</p>
+    </section>
+
+    <section>
+      <h2><span class="dot" style="background:var(--green)"></span>Anggota</h2>
+      <div class="chips" id="anggota"></div>
+      <div class="addm"><input id="namaBaru" placeholder="Nama teman baru"><button class="btn btn-teal" onclick="tambahAnggota()">Tambah</button></div>
+    </section>
+  </div>
+
+  <!-- TAMBAH MAKAN -->
+  <div class="page" id="p-makan">
+    <section>
+      <h2><span class="dot" style="background:var(--orange)"></span>Catat makan / jajan</h2>
+      <div class="row2">
+        <div><label>Tanggal</label><input type="date" id="m-tgl"></div>
+        <div><label>Dibayar oleh</label><select id="m-byr"></select></div>
+      </div>
+      <label>Tempat / keterangan</label><input id="m-tmp" placeholder="Contoh: Ayam geprek">
+      <label>Total di struk (Rp)</label><input id="m-tot" type="number" inputmode="numeric" placeholder="55000">
+      <label>Cara bagi</label>
+      <div class="seg"><button id="seg-rata" class="on" onclick="setCara('Rata')">Bagi rata</button><button id="seg-menu" onclick="setCara('Per menu')">Per menu</button></div>
+
+      <div id="box-rata">
+        <label>Siapa saja yang ikut?</label>
+        <div class="chips" id="m-peserta"></div>
+      </div>
+
+      <div id="box-menu" style="display:none">
+        <label>Menu yang dipesan</label>
+        <div class="small" style="margin-bottom:6px">Nama · Menu · Harga. Pajak dan servis dibagi otomatis sesuai harga.</div>
+        <div id="menu-rows"></div>
+        <button class="btn btn-ghost btn-s" onclick="tambahBarisMenu()">+ Tambah menu</button>
+      </div>
+
+      <div class="preview" id="m-prev"></div>
+      <button class="btn btn-teal submit" id="m-kirim" onclick="kirimMakan()">Simpan</button>
+    </section>
+  </div>
+
+  <!-- BAYAR -->
+  <div class="page" id="p-bayar">
+    <section>
+      <h2><span class="dot" style="background:var(--green)"></span>Catat pelunasan</h2>
+      <div class="row2">
+        <div><label>Dari</label><select id="t-dari" onchange="saranJumlah()"></select></div>
+        <div><label>Ke</label><select id="t-ke" onchange="saranJumlah()"></select></div>
+      </div>
+      <label>Jumlah (Rp)</label><input id="t-jml" type="number" inputmode="numeric">
+      <div class="small" id="t-info" style="margin-top:6px"></div>
+      <div class="row2">
+        <div><label>Tanggal</label><input type="date" id="t-tgl"></div>
+        <div><label>Catatan</label><input id="t-cat" placeholder="Opsional"></div>
+      </div>
+      <button class="btn btn-teal submit" id="t-kirim" onclick="kirimTransfer()">Simpan pelunasan</button>
+    </section>
+  </div>
+
+  <!-- RIWAYAT -->
+  <div class="page" id="p-riwayat">
+    <section>
+      <h2><span class="dot" style="background:var(--purple)"></span>Riwayat</h2>
+      <div id="riwayat"></div>
+    </section>
+  </div>
+</main>
+
+<nav>
+  <button class="on" data-p="ringkasan" onclick="buka('ringkasan')"><span class="ic">📊</span>Ringkasan</button>
+  <button data-p="makan" onclick="buka('makan')"><span class="ic">🍜</span>Catat makan</button>
+  <button data-p="bayar" onclick="buka('bayar')"><span class="ic">💸</span>Pelunasan</button>
+  <button data-p="riwayat" onclick="buka('riwayat')"><span class="ic">🧾</span>Riwayat</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div class="modal" id="pinModal">
+  <div class="box">
+    <h3>Masukkan PIN grup</h3>
+    <p>PIN dibutuhkan untuk menyimpan. Cukup sekali di HP ini.</p>
+    <input id="pinInput" type="password" inputmode="numeric" style="margin-top:12px" placeholder="PIN">
+    <div class="row2" style="margin-top:12px">
+      <button class="btn btn-ghost" onclick="tutupPin(null)">Batal</button>
+      <button class="btn btn-teal" onclick="tutupPin(document.getElementById('pinInput').value)">Lanjut</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ====== PENGATURAN: tempel alamat Web App Apps Script di sini ====== */
+const API_URL = "";
+/* =================================================================== */
+
+const CONTOH = {
+  anggota:["Alwan","Chris","Ikal"],
+  transaksi:[
+    {id:"T001",tanggal:"2026-12-19",tempat:"Saldo awal: utang lama Alwan ke Ikal",pembayar:"Ikal",total:111000,cara:"Rata",peserta:"Alwan"},
+    {id:"T002",tanggal:"2026-12-19",tempat:"Saldo awal: utang lama Chris ke Alwan",pembayar:"Alwan",total:54000,cara:"Rata",peserta:"Chris"},
+    {id:"T003",tanggal:"2026-12-19",tempat:"Ayam",pembayar:"Alwan",total:55000,cara:"Rata",peserta:"Alwan, Chris, Ikal"}
+  ],
+  menu:[],
+  transfer:[{tanggal:"2026-12-20",dari:"Alwan",ke:"Ikal",jumlah:93000,catatan:"Pelunasan sesuai catatan WhatsApp"}]
+};
+
+let D = null, cara = "Rata", hitung = null;
+const $ = id => document.getElementById(id);
+const rp = n => "Rp" + Math.round(n).toLocaleString("id-ID");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hariIni = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const fmtTgl = s => { if(!s) return ""; const [y,m,d] = s.split("-"); return `${d}/${m}/${y}`; };
+const isSaldoAwal = t => /^saldo awal/i.test(t.tempat||"");
+
+function toast(msg, err){ const t=$("toast"); t.textContent=msg; t.className="toast"+(err?" err":""); t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none", 3500); }
+
+function buka(p){
+  document.querySelectorAll(".page").forEach(e=>e.classList.toggle("on", e.id==="p-"+p));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.p===p));
+  window.scrollTo(0,0);
+}
+
+/* ---------- Data ---------- */
+async function muat(){
+  $("sub").textContent = "Memuat data…";
+  try{
+    if(!API_URL){ $("demo").style.display="block"; D = JSON.parse(JSON.stringify(CONTOH)); }
+    else {
+      const r = await fetch(API_URL + "?t=" + Date.now());
+      const j = await r.json();
+      if(!j.ok) throw new Error(j.error||"Gagal memuat");
+      D = j;
+    }
+    render();
+    $("sub").textContent = "Diperbarui " + new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){
+    $("sub").textContent = "Gagal memuat data";
+    toast("Gagal memuat: " + e.message, true);
+  }
+}
+
+/* ---------- Perhitungan: utang per pasangan, dua arah saling dikurangi ---------- */
+function hitungUtang(d){
+  const owe = {}; // owe[a][b] = utang a ke b sebelum dikurangi
+  const add = (a,b,v)=>{ if(!a||!b||a===b) return; (owe[a]=owe[a]||{}); owe[a][b]=(owe[a][b]||0)+v; };
+  const bagian = {}; // bagian per transaksi: [{nama, nilai}]
+  for(const t of d.transaksi){
+    let list = [];
+    if(t.cara === "Rata"){
+      const p = String(t.peserta||"").split(",").map(s=>s.trim()).filter(Boolean);
+      if(p.length) list = p.map(n=>({nama:n, nilai:t.total/p.length}));
+    } else {
+      const rows = d.menu.filter(m=>m.id===t.id);
+      const sum = rows.reduce((s,m)=>s+Number(m.harga||0),0);
+      if(sum>0){
+        const by = {};
+        rows.forEach(m=>{ by[m.nama]=(by[m.nama]||0)+Number(m.harga)*t.total/sum; });
+        list = Object.entries(by).map(([nama,nilai])=>({nama,nilai}));
+      }
+    }
+    bagian[t.id] = list;
+    list.forEach(x=>add(x.nama, t.pembayar, x.nilai));
+  }
+  for(const tr of d.transfer) add(tr.dari, tr.ke, -Number(tr.jumlah||0));
+  const nm = d.anggota, pasangan = [];
+  for(const a of nm) for(const b of nm){
+    if(a===b) continue;
+    const net = ((owe[a]||{})[b]||0) - ((owe[b]||{})[a]||0);
+    pasangan.push({dari:a, ke:b, utang: Math.round(net)>0 ? Math.round(net) : 0});
+  }
+  return {pasangan, bagian};
+}
+
+/* ---------- Tampilan ---------- */
+function render(){
+  hitung = hitungUtang(D);
+  const ada = hitung.pasangan.filter(p=>p.utang>0).sort((a,b)=>b.utang-a.utang);
+  const beres = hitung.pasangan.filter(p=>p.utang===0);
+  const makan = D.transaksi.filter(t=>!isSaldoAwal(t));
+  $("k1").textContent = rp(ada.reduce((s,p)=>s+p.utang,0));
+  $("k2").textContent = ada.length;
+  $("k3").textContent = makan.length;
+  $("k4").textContent = rp(makan.reduce((s,t)=>s+Number(t.total||0),0));
+
+  $("utang").innerHTML = ada.length ? ada.map(p=>`
+    <div class="debt">
+      <div class="who">${esc(p.dari)} → ${esc(p.ke)}<small>${esc(p.dari)} perlu transfer ke ${esc(p.ke)}</small></div>
+      <div class="amt">${rp(p.utang)}</div>
+      <button class="btn btn-red btn-s" onclick="lunasi('${esc(p.dari)}','${esc(p.ke)}',${p.utang})">Lunasi</button>
+    </div>`).join("") : `<div class="empty">🎉 Semua utang sudah beres</div>`;
+  $("beres").innerHTML = beres.map(p=>`<div><span>${esc(p.dari)} ke ${esc(p.ke)}</span><span>0</span></div>`).join("") || `<div class="small">Belum ada.</div>`;
+
+  const per = D.anggota.map(n=>({
+    n, o: ada.filter(p=>p.dari===n).reduce((s,p)=>s+p.utang,0),
+    i: ada.filter(p=>p.ke===n).reduce((s,p)=>s+p.utang,0)
+  }));
+  const mx = Math.max(1, ...per.map(x=>Math.max(x.o,x.i)));
+  $("orang").innerHTML = per.map(x=>`
+    <div class="person"><div class="nm">${esc(x.n)}</div><div class="bars">
+      ${x.o>0?`<div class="bar o" style="width:${Math.max(30,x.o/mx*100)}%">Bayar ${rp(x.o)}</div>`:""}
+      ${x.i>0?`<div class="bar i" style="width:${Math.max(30,x.i/mx*100)}%">Terima ${rp(x.i)}</div>`:""}
+      ${!x.o&&!x.i?`<div class="bar z" style="width:30%">Beres</div>`:""}
+    </div></div>`).join("");
+
+  $("anggota").innerHTML = D.anggota.map(n=>`<span class="chip">${esc(n)}</span>`).join("");
+
+  // isi pilihan nama
+  const opsi = D.anggota.map(n=>`<option>${esc(n)}</option>`).join("");
+  for(const id of ["m-byr","t-dari","t-ke"]){ const v=$(id).value; $(id).innerHTML=opsi; if(D.anggota.includes(v)) $(id).value=v; }
+  if($("t-dari").value===$("t-ke").value && D.anggota.length>1) $("t-ke").selectedIndex = 1;
+  const pilih = new Set([...document.querySelectorAll("#m-peserta .chip.on")].map(e=>e.dataset.n));
+  const pertama = !$("m-peserta").dataset.init;
+  $("m-peserta").innerHTML = D.anggota.map(n=>`<span class="chip ${pertama||pilih.has(n)?"on":""}" data-n="${esc(n)}" onclick="this.classList.toggle('on');preview()">${esc(n)}</span>`).join("");
+  $("m-peserta").dataset.init = "1";
+  if(!$("menu-rows").children.length) { tambahBarisMenu(); tambahBarisMenu(); }
+  else document.querySelectorAll("#menu-rows select").forEach(s=>{ const v=s.value; s.innerHTML=opsi; if(D.anggota.includes(v)) s.value=v; });
+
+  renderRiwayat();
+  preview(); saranJumlah();
+}
+
+function renderRiwayat(){
+  const items = [
+    ...D.transaksi.map(t=>({k:"t", tgl:t.tanggal, t})),
+    ...D.transfer.map(tr=>({k:"r", tgl:tr.tanggal, tr}))
+  ].sort((a,b)=> (b.tgl||"").localeCompare(a.tgl||""));
+  $("riwayat").innerHTML = items.length ? items.map(x=>{
+    if(x.k==="r") return `<div class="hist"><div class="top"><span><span class="tag t">LUNAS</span>${esc(x.tr.dari)} → ${esc(x.tr.ke)}</span><span>${rp(x.tr.jumlah)}</span></div><div class="meta">${fmtTgl(x.tgl)}${x.tr.catatan?" · "+esc(x.tr.catatan):""}</div></div>`;
+    const t = x.t, sa = isSaldoAwal(t), b = hitung.bagian[t.id]||[];
+    return `<div class="hist"><div class="top"><span><span class="tag ${sa?"s":"m"}">${sa?"SALDO AWAL":t.cara==="Rata"?"RATA":"PER MENU"}</span>${esc(t.tempat)}</span><span>${rp(t.total)}</span></div>
+      <div class="meta">${fmtTgl(t.tanggal)} · dibayar ${esc(t.pembayar)} · ${esc(t.id)}</div>
+      ${b.length?`<details><summary>Bagian tiap orang</summary>${b.map(y=>`<div><span>${esc(y.nama)}${y.nama===t.pembayar?" (yang bayar)":""}</span><span>${rp(y.nilai)}</span></div>`).join("")}</details>`:""}
+    </div>`;
+  }).join("") : `<div class="small">Belum ada catatan.</div>`;
+}
+
+/* ---------- Form makan ---------- */
+function setCara(c){
+  cara = c;
+  $("seg-rata").classList.toggle("on", c==="Rata"); $("seg-menu").classList.toggle("on", c!=="Rata");
+  $("box-rata").style.display = c==="Rata"?"block":"none"; $("box-menu").style.display = c==="Rata"?"none":"block";
+  preview();
+}
+function tambahBarisMenu(){
+  const div = document.createElement("div"); div.className="menu-row";
+  const ke = $("menu-rows").children.length, ang = D?D.anggota:[];
+  div.innerHTML = `<select oninput="preview()">${ang.map((n,i)=>`<option ${ang.length&&i===ke%ang.length?"selected":""}>${esc(n)}</option>`).join("")}</select>
+    <input placeholder="Menu" oninput="preview()"><input type="number" inputmode="numeric" placeholder="Harga" oninput="preview()">
+    <button class="x" onclick="this.parentElement.remove();preview()">×</button>`;
+  $("menu-rows").appendChild(div); preview();
+}
+function bacaMenu(){
+  return [...document.querySelectorAll("#menu-rows .menu-row")].map(r=>{
+    const [s,m,h] = r.querySelectorAll("select,input");
+    return {nama:s.value, menu:m.value.trim(), harga:Number(h.value)};
+  }).filter(x=>x.harga>0);
+}
+function preview(){
+  if(!D) return;
+  const tot = Number($("m-tot").value)||0, byr = $("m-byr").value;
+  let html = "";
+  if(cara==="Rata"){
+    const p = [...document.querySelectorAll("#m-peserta .chip.on")].map(e=>e.dataset.n);
+    if(!p.length) html = `<span class="warn">Pilih minimal satu peserta.</span>`;
+    else { const s = tot/p.length; html = p.map(n=>`<div><span>${esc(n)}${n===byr?" (yang bayar)":""}</span><b>${rp(s)}</b></div>`).join(""); }
+  } else {
+    const rows = bacaMenu(), sum = rows.reduce((s,r)=>s+r.harga,0);
+    if(!rows.length) html = `<span class="warn">Isi minimal satu menu beserta harganya.</span>`;
+    else {
+      const f = tot>0 ? tot/sum : 1, by = {};
+      rows.forEach(r=>by[r.nama]=(by[r.nama]||0)+r.harga*f);
+      html = Object.entries(by).map(([n,v])=>`<div><span>${esc(n)}${n===byr?" (yang bayar)":""}</span><b>${rp(v)}</b></div>`).join("");
+      if(tot>0 && Math.abs(f-1)>0.0001) html += `<span class="small">Harga menu Rp${sum.toLocaleString("id-ID")}, struk ${rp(tot)} (pajak/servis ${((f-1)*100).toFixed(1).replace(".",",")}%).</span>`;
+      if(tot>0 && f<1) html += `<span class="warn">Total struk lebih kecil dari jumlah harga menu. Periksa lagi.</span>`;
+    }
+  }
+  $("m-prev").innerHTML = tot>0 ? `<div style="font-weight:700;margin-bottom:4px"><span>Bagian masing-masing</span></div>`+html : `<span class="small">Isi total struk untuk melihat bagian masing-masing.</span>`;
+}
+["m-tot","m-byr"].forEach(id=>document.addEventListener("input", e=>{ if(e.target.id===id) preview(); }));
+
+/* ---------- Kirim ---------- */
+let pinResolve = null;
+function mintaPin(){ return new Promise(res=>{ pinResolve=res; $("pinInput").value=""; $("pinModal").style.display="flex"; setTimeout(()=>$("pinInput").focus(),50); }); }
+function tutupPin(v){ $("pinModal").style.display="none"; if(pinResolve){ pinResolve(v); pinResolve=null; } }
+
+async function kirim(aksi, data, tombol){
+  if(!API_URL){ toast("Mode contoh: data tidak disimpan. Isi API_URL dulu.", true); return false; }
+  let pin = localStorage.getItem("patunganPin");
+  if(!pin){ pin = await mintaPin(); if(!pin) return false; }
+  tombol.disabled = true; const teks = tombol.textContent; tombol.textContent = "Menyimpan…";
+  try{
+    const r = await fetch(API_URL, {method:"POST", body: JSON.stringify({aksi, pin, data})});
+    const j = await r.json();
+    if(!j.ok){ if(/PIN/i.test(j.error)) localStorage.removeItem("patunganPin"); throw new Error(j.error); }
+    localStorage.setItem("patunganPin", pin);
+    D = j.data; render(); return true;
+  }catch(e){ toast(e.message, true); return false; }
+  finally{ tombol.disabled = false; tombol.textContent = teks; }
+}
+
+async function kirimMakan(){
+  const data = {tanggal:$("m-tgl").value, tempat:$("m-tmp").value.trim(), pembayar:$("m-byr").value, total:Number($("m-tot").value), cara};
+  if(!data.tanggal||!data.tempat||!(data.total>0)) return toast("Isi tanggal, tempat, dan total.", true);
+  if(cara==="Rata"){ data.peserta = [...document.querySelectorAll("#m-peserta .chip.on")].map(e=>e.dataset.n); if(!data.peserta.length) return toast("Pilih peserta.", true); }
+  else { data.menu = bacaMenu(); if(!data.menu.length) return toast("Isi menu dan harga.", true); }
+  if(await kirim("transaksi", data, $("m-kirim"))){
+    toast("Tersimpan ✓"); $("m-tmp").value=""; $("m-tot").value=""; $("menu-rows").innerHTML=""; tambahBarisMenu(); tambahBarisMenu(); buka("ringkasan");
+  }
+}
+async function kirimTransfer(){
+  const data = {tanggal:$("t-tgl").value, dari:$("t-dari").value, ke:$("t-ke").value, jumlah:Number($("t-jml").value), catatan:$("t-cat").value.trim()};
+  if(data.dari===data.ke) return toast("Pengirim dan penerima harus berbeda.", true);
+  if(!(data.jumlah>0)) return toast("Isi jumlah.", true);
+  if(await kirim("transfer", data, $("t-kirim"))){ toast("Pelunasan tersimpan ✓"); $("t-jml").value=""; $("t-cat").value=""; buka("ringkasan"); }
+}
+async function tambahAnggota(){
+  const nama = $("namaBaru").value.trim(); if(!nama) return;
+  if(await kirim("anggota", {nama}, document.querySelector(".addm button"))){ $("namaBaru").value=""; toast("Anggota ditambahkan ✓"); }
+}
+function lunasi(dari, ke, jml){ buka("bayar"); $("t-dari").value=dari; $("t-ke").value=ke; $("t-jml").value=jml; saranJumlah(); }
+function saranJumlah(){
+  if(!hitung) return;
+  const p = hitung.pasangan.find(x=>x.dari===$("t-dari").value && x.ke===$("t-ke").value);
+  $("t-info").textContent = p ? (p.utang>0 ? `Utang ${p.dari} ke ${p.ke} saat ini ${rp(p.utang)}.` : `${p.dari} tidak punya utang ke ${p.ke}.`) : "";
+}
+
+$("m-tgl").value = hariIni(); $("t-tgl").value = hariIni();
+muat();
+</script>
+</body>
+</html>
