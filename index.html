@@ -83,6 +83,13 @@
   .item .chip{padding:6px 11px;font-size:13px}
   .item .chip.semua{border-style:dashed}
   .item .hint{font-size:12px;color:var(--orange);margin-top:6px;font-weight:600}
+  .chip .rm{margin-left:6px;opacity:.7;font-weight:800}
+  .hasil div.r{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15px}
+  .hasil div.r b{font-size:16px}
+  .hasil .tf{background:var(--red-l);border-radius:12px;padding:10px 12px;margin-top:10px}
+  .hasil .tf div{display:flex;justify-content:space-between;padding:4px 0;color:var(--red);font-weight:700}
+  .note{background:var(--blue-l);color:var(--blue);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:600;margin-bottom:4px}
+  nav button{font-size:11px}
   .link{background:none;border:0;color:var(--teal);font-weight:700;font-size:13px;cursor:pointer;padding:6px 0;text-decoration:underline}
   .hist{padding:12px 0;border-bottom:1px solid var(--line)}
   .hist:last-child{border:0}
@@ -241,13 +248,56 @@
       <div id="riwayat-bayar"></div>
     </section>
   </div>
+  <!-- SPLIT CEPAT -->
+  <div class="page" id="p-cepat">
+    <section>
+      <h2><span class="dot" style="background:var(--blue)"></span>Split cepat</h2>
+      <div class="note">Untuk jalan dengan orang di luar grup. Tidak tersimpan ke riwayat dan tidak memengaruhi utang grup.</div>
+      <label>Siapa saja?</label>
+      <div class="chips" id="q-nama"></div>
+      <div class="addm"><input id="q-namabaru" placeholder="Ketik nama, lalu Tambah" onkeydown="if(event.key==='Enter')qTambahNama()"><button class="btn btn-teal" onclick="qTambahNama()">Tambah</button></div>
+      <label>Keterangan (opsional)</label>
+      <input id="q-ket" placeholder="Contoh: Makan siang kantor" oninput="Q.ket=this.value;qSimpan()">
+      <div class="row2">
+        <div><label>Total struk (Rp)</label><input id="q-tot" type="number" inputmode="numeric" placeholder="0" oninput="Q.total=Number(this.value)||0;qHitung()"></div>
+        <div><label>Dibayar oleh</label><select id="q-byr" onchange="Q.pembayar=this.value;qHitung()"></select></div>
+      </div>
+      <label>Cara bagi</label>
+      <div class="seg"><button id="q-seg-rata" onclick="qCara('Rata')">Bagi rata</button><button id="q-seg-menu" onclick="qCara('Per menu')">Per menu</button></div>
+      <div id="q-box-rata">
+        <label>Siapa yang ikut?</label>
+        <div class="chips" id="q-peserta"></div>
+      </div>
+      <div id="q-box-menu" style="display:none">
+        <div class="ai" style="border-radius:12px;padding:12px;margin-top:12px">
+          <div style="font-weight:800;color:var(--purple);margin-bottom:8px">📷 Isi dari foto struk</div>
+          <input type="file" id="q-file" accept="image/*" style="display:none" onchange="qPilihFoto(this)">
+          <div class="foto"><button class="btn btn-ghost btn-s" style="border-color:var(--purple);color:var(--purple)" onclick="$('q-file').click()">📷 Foto / pilih struk</button><img id="q-prev" alt="Foto struk"></div>
+          <textarea id="q-cat" rows="2" style="margin-top:8px" placeholder="Opsional: siapa makan apa, misalnya Budi soto, Sari es jeruk"></textarea>
+          <button class="btn btn-purple" id="q-baca" style="width:100%;margin-top:8px" onclick="qBacaStruk()">✨ Baca struk</button>
+        </div>
+        <label>Menu</label>
+        <div id="q-items"></div>
+        <button class="btn btn-ghost btn-s" onclick="Q.items.push({menu:'',harga:0,untuk:[]});qRender()">+ Tambah menu</button>
+      </div>
+    </section>
+    <section>
+      <h2><span class="dot" style="background:var(--red)"></span>Hasil</h2>
+      <div class="hasil" id="q-hasil"></div>
+      <div class="row2" style="margin-top:14px">
+        <button class="btn btn-teal" onclick="qBagikan()">📤 Bagikan</button>
+        <button class="btn btn-ghost" onclick="qBaru()">Mulai baru</button>
+      </div>
+    </section>
+  </div>
 </main>
 
 <nav>
   <button class="on" data-p="ringkasan" onclick="buka('ringkasan')"><span class="ic">📊</span>Ringkasan</button>
-  <button data-p="makan" onclick="buka('makan')"><span class="ic">🍜</span>Catat makan</button>
+  <button data-p="makan" onclick="buka('makan')"><span class="ic">🍜</span>Catat</button>
   <button data-p="bayar" onclick="buka('bayar')"><span class="ic">💸</span>Pelunasan</button>
   <button data-p="riwayat" onclick="buka('riwayat')"><span class="ic">🧾</span>Riwayat</button>
+  <button data-p="cepat" onclick="buka('cepat')"><span class="ic">⚡</span>Split cepat</button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -613,6 +663,135 @@ function saranJumlah(){
   const p = hitung.pasangan.find(x=>x.dari===$("t-dari").value && x.ke===$("t-ke").value);
   $("t-info").textContent = p ? (p.utang>0 ? `Utang ${p.dari} ke ${p.ke} saat ini ${rp(p.utang)}.` : `${p.dari} tidak punya utang ke ${p.ke}.`) : "";
 }
+
+
+/* ---------- Split cepat (tidak tersimpan ke Sheet) ---------- */
+const Q_KEY = "splitCepat";
+let Q = {nama:[], ket:"", total:0, pembayar:"", cara:"Rata", peserta:[], items:[]}, qFoto = null;
+try{ const sv = JSON.parse(localStorage.getItem(Q_KEY)||"null"); if(sv && Array.isArray(sv.nama)) Q = Object.assign(Q, sv); }catch(e){}
+function qSimpan(){ try{ localStorage.setItem(Q_KEY, JSON.stringify(Q)); }catch(e){} }
+
+function qTambahNama(){
+  const v = $("q-namabaru").value.trim(); if(!v) return;
+  v.split(",").map(x=>x.trim()).filter(Boolean).forEach(n=>{
+    if(Q.nama.some(a=>a.toLowerCase()===n.toLowerCase())) return toast(`${n} sudah ada.`, true);
+    Q.nama.push(n); Q.peserta.push(n);
+  });
+  if(!Q.pembayar && Q.nama.length) Q.pembayar = Q.nama[0];
+  $("q-namabaru").value=""; qRender();
+}
+function qHapusNama(i){
+  const n = Q.nama[i]; Q.nama.splice(i,1);
+  Q.peserta = Q.peserta.filter(x=>x!==n);
+  Q.items.forEach(it=>it.untuk = it.untuk.filter(x=>x!==n));
+  if(Q.pembayar===n) Q.pembayar = Q.nama[0]||"";
+  qRender();
+}
+function qCara(c){ Q.cara=c; qRender(); }
+function qTogglePeserta(x){ const n=Q.nama[x]; const k=Q.peserta.indexOf(n); if(k>=0) Q.peserta.splice(k,1); else Q.peserta.push(n); qRender(); }
+function qToggleUntuk(i,x){ const n=Q.nama[x]; const u=Q.items[i].untuk, k=u.indexOf(n); if(k>=0) u.splice(k,1); else u.push(n); qRender(); }
+function qSemua(i){ const it=Q.items[i]; it.untuk = Q.nama.every(n=>it.untuk.includes(n)) ? [] : [...Q.nama]; qRender(); }
+
+function qRender(){
+  $("q-nama").innerHTML = Q.nama.length ? Q.nama.map((n,i)=>`<span class="chip on" onclick="qHapusNama(${i})">${esc(n)}<span class="rm">×</span></span>`).join("") : `<span class="small">Belum ada nama. Tambahkan di bawah.</span>`;
+  $("q-ket").value = Q.ket; $("q-tot").value = Q.total || "";
+  $("q-byr").innerHTML = `<option value="">(tidak dicatat)</option>` + Q.nama.map(n=>`<option ${n===Q.pembayar?"selected":""}>${esc(n)}</option>`).join("");
+  $("q-seg-rata").classList.toggle("on", Q.cara==="Rata"); $("q-seg-menu").classList.toggle("on", Q.cara!=="Rata");
+  $("q-box-rata").style.display = Q.cara==="Rata"?"block":"none"; $("q-box-menu").style.display = Q.cara==="Rata"?"none":"block";
+  $("q-peserta").innerHTML = Q.nama.map(n=>`<span class="chip ${Q.peserta.includes(n)?"on":""}" onclick="qTogglePeserta(${Q.nama.indexOf(n)})">${esc(n)}</span>`).join("") || `<span class="small">Tambahkan nama dulu.</span>`;
+  $("q-items").innerHTML = Q.items.map((it,i)=>{
+    const semua = Q.nama.length && Q.nama.every(n=>it.untuk.includes(n));
+    return `<div class="item ${it.untuk.length?"":"kosong"}">
+      <div class="baris"><input value="${esc(it.menu)}" placeholder="Menu" oninput="Q.items[${i}].menu=this.value;qSimpan()">
+      <input type="number" inputmode="numeric" value="${it.harga||""}" placeholder="Harga" oninput="Q.items[${i}].harga=Number(this.value)||0;qHitung()">
+      <button class="x" onclick="Q.items.splice(${i},1);qRender()">×</button></div>
+      <div class="chips">${Q.nama.map(n=>`<span class="chip ${it.untuk.includes(n)?"on":""}" onclick="qToggleUntuk(${i},${Q.nama.indexOf(n)})">${esc(n)}</span>`).join("")}
+      ${Q.nama.length?`<span class="chip semua ${semua?"on":""}" onclick="qSemua(${i})">Bagi semua</span>`:""}</div>
+      ${it.untuk.length?"":`<div class="hint">Pilih siapa yang makan menu ini.</div>`}
+    </div>`;
+  }).join("") || `<div class="small" style="margin-bottom:8px">Belum ada menu. Foto struk atau tambah manual.</div>`;
+  qHitung();
+}
+
+function qBagian(){
+  const by = {}; Q.nama.forEach(n=>by[n]=0);
+  let warn = "";
+  if(Q.cara==="Rata"){
+    const p = Q.peserta.filter(n=>Q.nama.includes(n));
+    if(!p.length) warn = "Pilih siapa yang ikut.";
+    else p.forEach(n=>by[n] += Q.total/p.length);
+  } else {
+    const all = Q.items.reduce((s,it)=>s+(Number(it.harga)||0),0);
+    const belum = Q.items.filter(it=>Number(it.harga)>0 && !it.untuk.length).length;
+    if(!Q.items.length) warn = "Tambahkan menu.";
+    else if(belum) warn = `${belum} menu belum dipilih siapa yang makan.`;
+    const f = Q.total>0 && all>0 ? Q.total/all : 1;
+    Q.items.forEach(it=>{ const h=(Number(it.harga)||0)*f; if(it.untuk.length) it.untuk.forEach(n=>by[n]+=h/it.untuk.length); });
+    if(Q.total>0 && all>0 && !belum && Math.abs(f-1)>0.0001) warn = (f>1?`Pajak/servis ${((f-1)*100).toFixed(1).replace(".",",")}% sudah dibagi sesuai harga menu.`:`Total struk lebih kecil dari jumlah harga menu (diskon ${((1-f)*100).toFixed(1).replace(".",",")}%).`);
+  }
+  return {by, warn};
+}
+function qHitung(){
+  qSimpan();
+  const {by, warn} = qBagian();
+  const isi = Q.nama.filter(n=>by[n]>0);
+  if(!Q.nama.length){ $("q-hasil").innerHTML = `<div class="small">Tambahkan nama dan total untuk melihat hasil.</div>`; return; }
+  if(!(Q.total>0) && Q.cara==="Rata"){ $("q-hasil").innerHTML = `<div class="small">Isi total struk.</div>`; return; }
+  let h = warn ? `<div class="small" style="color:var(--orange);font-weight:700;margin-bottom:6px">${esc(warn)}</div>` : "";
+  h += isi.map(n=>`<div class="r"><span>${esc(n)}${n===Q.pembayar?" (yang bayar)":""}</span><b>${rp(by[n])}</b></div>`).join("");
+  if(Q.pembayar){
+    const tf = isi.filter(n=>n!==Q.pembayar);
+    if(tf.length) h += `<div class="tf"><div style="color:var(--ink);font-weight:800">Transfer ke ${esc(Q.pembayar)}</div>${tf.map(n=>`<div><span>${esc(n)}</span><span>${rp(by[n])}</span></div>`).join("")}</div>`;
+  }
+  $("q-hasil").innerHTML = h;
+}
+function qTeks(){
+  const {by} = qBagian(), isi = Q.nama.filter(n=>by[n]>0);
+  let t = `Split bill${Q.ket?": "+Q.ket:""} (${fmtTgl(hariIni())})\nTotal ${rp(Q.total||0)}\n\n` + isi.map(n=>`${n}: ${rp(by[n])}`).join("\n");
+  if(Q.pembayar){ const tf = isi.filter(n=>n!==Q.pembayar); if(tf.length) t += `\n\nTransfer ke ${Q.pembayar}:\n` + tf.map(n=>`- ${n}: ${rp(by[n])}`).join("\n"); }
+  return t;
+}
+async function qBagikan(){
+  const {warn} = qBagian();
+  if(!Q.nama.length) return toast("Belum ada nama.", true);
+  if(/belum dipilih|Pilih siapa|Tambahkan menu/.test(warn)) return toast(warn, true);
+  const t = qTeks();
+  try{
+    if(navigator.share){ await navigator.share({text:t}); return; }
+    await navigator.clipboard.writeText(t); toast("Hasil disalin ✓ Tinggal tempel.");
+  }catch(e){ if(e && e.name!=="AbortError"){ try{ await navigator.clipboard.writeText(t); toast("Hasil disalin ✓"); }catch(x){ toast("Tidak bisa membagikan dari browser ini.", true); } } }
+}
+function qBaru(){
+  if((Q.nama.length || Q.items.length) && !confirm("Mulai split baru? Isian sekarang akan dihapus dari HP ini.")) return;
+  Q = {nama:[], ket:"", total:0, pembayar:"", cara:"Rata", peserta:[], items:[]};
+  qFoto=null; $("q-prev").style.display="none"; $("q-cat").value=""; $("q-file").value=""; qRender();
+}
+function kompres(file, cb){
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = ()=>{
+    const sk = Math.min(1, 1600/Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width=Math.round(img.width*sk); c.height=Math.round(img.height*sk);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+    cb(c.toDataURL("image/jpeg",0.82));
+  };
+  img.onerror = ()=>toast("Foto tidak bisa dibuka. Coba format JPG/PNG.", true);
+  img.src = url;
+}
+function qPilihFoto(inp){ const f=inp.files&&inp.files[0]; if(!f) return; kompres(f, d=>{ qFoto=d.split(",")[1]; $("q-prev").src=d; $("q-prev").style.display="block"; }); }
+async function qBacaStruk(){
+  if(!qFoto) return toast("Pilih atau foto struk dulu.", true);
+  if(!Q.nama.length) return toast("Tambahkan nama dulu supaya AI bisa mencocokkan.", true);
+  const j = await panggil("bacaStruk", {gambar:qFoto, mime:"image/jpeg", catatan:$("q-cat").value.trim(), nama:Q.nama}, $("q-baca"), "✨ Membaca struk…");
+  if(!j) return;
+  const st = j.struk||{};
+  if(st.terbaca===false || !(st.items||[]).length) return toast("Struk tidak terbaca"+(st.catatan_ai?": "+st.catatan_ai:". Coba foto lebih jelas."), true);
+  if(st.tempat && !Q.ket) Q.ket = st.tempat;
+  if(st.total>0) Q.total = st.total;
+  Q.items = st.items.map(it=>({menu: it.qty>1?`${it.menu} x${it.qty}`:it.menu, harga:it.harga, untuk:(it.untuk||[]).filter(n=>Q.nama.includes(n))}));
+  Q.cara = "Per menu"; qRender();
+  toast(`Terbaca ${st.items.length} menu ✓ Cek dan pilih siapa yang makan.`);
+}
+qRender();
 
 $("m-tgl").value = hariIni(); $("t-tgl").value = hariIni();
 muat();

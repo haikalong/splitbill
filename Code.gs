@@ -150,7 +150,10 @@ function bacaStruk_(d) {
   var model = props.getProperty('GEMINI_MODEL') || 'gemini-flash-latest';
   if (!d || !d.gambar) return { ok: false, error: 'Foto struk kosong.' };
 
-  var anggota = daftarAnggota_();
+  // Split cepat mengirim daftar nama sendiri; kalau tidak ada, pakai daftar Anggota.
+  var anggota = (d.nama && d.nama.length)
+    ? d.nama.map(function (n) { return String(n).trim(); }).filter(String)
+    : daftarAnggota_();
   var catatan = String(d.catatan || '').trim();
   var prompt =
     'Kamu membaca foto struk/nota makan di Indonesia. Balas HANYA JSON dengan bentuk:\n' +
