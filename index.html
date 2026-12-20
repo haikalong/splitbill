@@ -77,6 +77,15 @@
   .tag.m{background:var(--orange-l);color:var(--orange)} .tag.t{background:var(--green-l);color:var(--green)} .tag.s{background:var(--purple-l);color:var(--purple)}
   .hist details{font-size:13px;margin-top:6px;color:#374151}
   .hist details div{display:flex;justify-content:space-between;padding:2px 0}
+  .hist .act{display:flex;justify-content:flex-end;margin-top:6px}
+  .del{border:0;background:var(--red-l);color:var(--red);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
+  .del:disabled{opacity:.5}
+  .ring{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+  .ring div{border-radius:12px;padding:10px 12px;font-size:12px;font-weight:600}
+  .ring b{display:block;font-size:18px;margin-top:2px}
+  .ring .o{background:var(--red-l);color:var(--red)} .ring .i{background:var(--green-l);color:var(--green)}
+  .tag.k{background:var(--red-l);color:var(--red)} .tag.d{background:var(--green-l);color:var(--green)}
+  #p-riwayat .seg button.on{background:var(--teal);color:#fff}
   nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
   nav button{flex:1;border:0;background:none;padding:8px 4px;font-size:12px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-radius:10px}
   nav button .ic{font-size:20px;line-height:1}
@@ -182,9 +191,19 @@
 
   <!-- RIWAYAT -->
   <div class="page" id="p-riwayat">
-    <section>
-      <h2><span class="dot" style="background:var(--purple)"></span>Riwayat</h2>
-      <div id="riwayat"></div>
+    <div class="seg" style="background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+      <button id="rw-makan" class="on" onclick="setRiwayat('makan')">🍜 Makan bersama</button>
+      <button id="rw-bayar" onclick="setRiwayat('bayar')">💸 Pembayaran</button>
+    </div>
+    <section id="sec-rw-makan">
+      <h2><span class="dot" style="background:var(--orange)"></span>Riwayat makan bersama</h2>
+      <div id="riwayat-makan"></div>
+    </section>
+    <section id="sec-rw-bayar" style="display:none">
+      <h2><span class="dot" style="background:var(--green)"></span>Riwayat pembayaran</h2>
+      <div class="chips" id="rw-orang"></div>
+      <div id="rw-ringkas"></div>
+      <div id="riwayat-bayar"></div>
     </section>
   </div>
 </main>
@@ -340,19 +359,56 @@ function render(){
   preview(); saranJumlah();
 }
 
+let modeRw = "makan", orangRw = "Semua";
+function setRiwayat(m){
+  modeRw = m;
+  $("rw-makan").classList.toggle("on", m==="makan"); $("rw-bayar").classList.toggle("on", m!=="makan");
+  $("sec-rw-makan").style.display = m==="makan"?"block":"none"; $("sec-rw-bayar").style.display = m==="makan"?"none":"block";
+}
+function pilihOrang(n){ orangRw = n; renderRiwayat(); }
+
 function renderRiwayat(){
-  const items = [
-    ...D.transaksi.map(t=>({k:"t", tgl:t.tanggal, t})),
-    ...D.transfer.map(tr=>({k:"r", tgl:tr.tanggal, tr}))
-  ].sort((a,b)=> (b.tgl||"").localeCompare(a.tgl||""));
-  $("riwayat").innerHTML = items.length ? items.map(x=>{
-    if(x.k==="r") return `<div class="hist"><div class="top"><span><span class="tag t">LUNAS</span>${esc(x.tr.dari)} → ${esc(x.tr.ke)}</span><span>${rp(x.tr.jumlah)}</span></div><div class="meta">${fmtTgl(x.tgl)}${x.tr.catatan?" · "+esc(x.tr.catatan):""}</div></div>`;
-    const t = x.t, sa = isSaldoAwal(t), b = hitung.bagian[t.id]||[];
+  // Makan bersama
+  const mk = [...D.transaksi].sort((a,b)=>(b.tanggal||"").localeCompare(a.tanggal||"") || (b.baris||0)-(a.baris||0));
+  $("riwayat-makan").innerHTML = mk.length ? mk.map(t=>{
+    const sa = isSaldoAwal(t), b = hitung.bagian[t.id]||[];
     return `<div class="hist"><div class="top"><span><span class="tag ${sa?"s":"m"}">${sa?"SALDO AWAL":t.cara==="Rata"?"RATA":"PER MENU"}</span>${esc(t.tempat)}</span><span>${rp(t.total)}</span></div>
       <div class="meta">${fmtTgl(t.tanggal)} · dibayar ${esc(t.pembayar)} · ${esc(t.id)}</div>
       ${b.length?`<details><summary>Bagian tiap orang</summary>${b.map(y=>`<div><span>${esc(y.nama)}${y.nama===t.pembayar?" (yang bayar)":""}</span><span>${rp(y.nilai)}</span></div>`).join("")}</details>`:""}
+      <div class="act"><button class="del" onclick="hapusMakan(this,'${esc(t.id)}',${t.baris})">🗑 Hapus</button></div>
     </div>`;
-  }).join("") : `<div class="small">Belum ada catatan.</div>`;
+  }).join("") : `<div class="small">Belum ada catatan makan.</div>`;
+
+  // Pembayaran per orang
+  if(orangRw!=="Semua" && !D.anggota.includes(orangRw)) orangRw = "Semua";
+  $("rw-orang").innerHTML = ["Semua",...D.anggota].map(n=>`<span class="chip ${n===orangRw?"on":""}" onclick="pilihOrang('${esc(n)}')">${esc(n)}</span>`).join("");
+  let tr = [...D.transfer].sort((a,b)=>(b.tanggal||"").localeCompare(a.tanggal||"") || (b.baris||0)-(a.baris||0));
+  if(orangRw!=="Semua"){
+    tr = tr.filter(x=>x.dari===orangRw || x.ke===orangRw);
+    const kel = tr.filter(x=>x.dari===orangRw).reduce((s,x)=>s+x.jumlah,0);
+    const msk = tr.filter(x=>x.ke===orangRw).reduce((s,x)=>s+x.jumlah,0);
+    $("rw-ringkas").innerHTML = `<div class="ring"><div class="o">${esc(orangRw)} sudah membayar<b>${rp(kel)}</b></div><div class="i">${esc(orangRw)} sudah menerima<b>${rp(msk)}</b></div></div>`;
+  } else {
+    $("rw-ringkas").innerHTML = `<div class="ring"><div class="i" style="grid-column:1/-1">Total semua pembayaran<b>${rp(tr.reduce((s,x)=>s+x.jumlah,0))}</b></div></div>`;
+  }
+  $("riwayat-bayar").innerHTML = tr.length ? tr.map(x=>{
+    let tag = `<span class="tag t">LUNAS</span>`;
+    if(orangRw!=="Semua") tag = x.dari===orangRw ? `<span class="tag k">KELUAR</span>` : `<span class="tag d">MASUK</span>`;
+    return `<div class="hist"><div class="top"><span>${tag}${esc(x.dari)} → ${esc(x.ke)}</span><span>${rp(x.jumlah)}</span></div>
+      <div class="meta">${fmtTgl(x.tanggal)}${x.catatan?" · "+esc(x.catatan):""}</div>
+      <div class="act"><button class="del" onclick="hapusBayar(this,${x.baris},'${esc(x.dari)}','${esc(x.ke)}',${x.jumlah})">🗑 Hapus</button></div>
+    </div>`;
+  }).join("") : `<div class="small" style="margin-top:8px">Belum ada pembayaran${orangRw!=="Semua"?" untuk "+esc(orangRw):""}.</div>`;
+}
+
+async function hapusMakan(btn, id, baris){
+  const t = D.transaksi.find(x=>x.id===id && x.baris===baris); if(!t) return;
+  if(!confirm(`Hapus catatan "${t.tempat}" (${rp(t.total)}, dibayar ${t.pembayar})?\n\nUtang dari catatan ini akan ikut hilang. Setelah itu Anda bisa mencatat ulang yang benar.`)) return;
+  if(await kirim("hapusTransaksi", {id, baris}, btn)) toast("Catatan makan dihapus ✓");
+}
+async function hapusBayar(btn, baris, dari, ke, jumlah){
+  if(!confirm(`Hapus pembayaran ${dari} → ${ke} sebesar ${rp(jumlah)}?`)) return;
+  if(await kirim("hapusTransfer", {baris, dari, ke, jumlah}, btn)) toast("Pembayaran dihapus ✓");
 }
 
 /* ---------- Form makan ---------- */

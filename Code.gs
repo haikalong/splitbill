@@ -27,6 +27,8 @@ function doPost(e) {
     if (body.aksi === 'transaksi') hasil = tambahTransaksi_(body.data);
     else if (body.aksi === 'transfer') hasil = tambahTransfer_(body.data);
     else if (body.aksi === 'anggota') hasil = tambahAnggota_(body.data);
+    else if (body.aksi === 'hapusTransaksi') hasil = hapusTransaksi_(body.data);
+    else if (body.aksi === 'hapusTransfer') hasil = hapusTransfer_(body.data);
     else if (body.aksi === 'cekPin') hasil = { ok: true };
     else return json_({ ok: false, error: 'Aksi tidak dikenal.' });
 
@@ -49,14 +51,14 @@ function bacaSemua_() {
     .filter(String);
 
   var transaksi = isi_(ss.getSheetByName('Transaksi'), 7)
-    .filter(function (r) { return String(r[2]).trim() !== ''; })
-    .map(function (r) {
+    .map(function (r, i) {
       return {
-        id: String(r[0]), tanggal: tgl_(r[1]), tempat: String(r[2]),
+        baris: i + 2, id: String(r[0]), tanggal: tgl_(r[1]), tempat: String(r[2]),
         pembayar: String(r[3]).trim(), total: angka_(r[4]),
         cara: String(r[5]).trim(), peserta: String(r[6])
       };
-    });
+    })
+    .filter(function (t) { return t.tempat.trim() !== ''; });
 
   var menu = isi_(ss.getSheetByName('Rincian Menu'), 4)
     .filter(function (r) { return String(r[0]).trim() !== '' && String(r[1]).trim() !== ''; })
@@ -65,10 +67,10 @@ function bacaSemua_() {
     });
 
   var transfer = isi_(ss.getSheetByName('Transfer Lunas'), 5)
-    .filter(function (r) { return String(r[1]).trim() !== '' && String(r[2]).trim() !== ''; })
-    .map(function (r) {
-      return { tanggal: tgl_(r[0]), dari: String(r[1]).trim(), ke: String(r[2]).trim(), jumlah: angka_(r[3]), catatan: String(r[4]) };
-    });
+    .map(function (r, i) {
+      return { baris: i + 2, tanggal: tgl_(r[0]), dari: String(r[1]).trim(), ke: String(r[2]).trim(), jumlah: angka_(r[3]), catatan: String(r[4]) };
+    })
+    .filter(function (t) { return t.dari !== '' && t.ke !== ''; });
 
   return { ok: true, anggota: anggota, transaksi: transaksi, menu: menu, transfer: transfer, diperbarui: new Date().toISOString() };
 }
@@ -135,6 +137,57 @@ function tambahAnggota_(d) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Anggota');
   sh.getRange(barisKosong_(sh, 1), 1).setValue(nama);
   return { ok: true };
+}
+
+/* ---------- Menghapus ---------- */
+
+// Baris transaksi dikosongkan (tidak dihapus) supaya ID transaksi lain tidak bergeser.
+function hapusTransaksi_(d) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('Transaksi');
+  var row = Number(d && d.baris);
+  if (!(row >= 2)) throw new Error('Baris tidak valid.');
+  var v = sh.getRange(row, 1, 1, 7).getValues()[0];
+  if (String(v[0]) !== String(d.id) || String(v[2]).trim() === '') throw new Error('Data sudah berubah. Muat ulang halaman lalu coba lagi.');
+  logHapus_('Makan bersama', [d.id, tgl_(v[1]), v[2], 'dibayar ' + v[3], v[4], v[5], v[6]].join(' | '));
+  sh.getRange(row, 2, 1, 6).clearContent();
+
+  var shm = ss.getSheetByName('Rincian Menu');
+  var last = shm.getLastRow();
+  if (last >= 2) {
+    var ids = shm.getRange(2, 1, last - 1, 4).getValues();
+    for (var i = ids.length - 1; i >= 0; i--) {
+      if (String(ids[i][0]).trim() === String(d.id)) {
+        logHapus_('Rincian menu', [ids[i][0], ids[i][1], ids[i][2], ids[i][3]].join(' | '));
+        shm.deleteRow(i + 2);
+      }
+    }
+  }
+  return { ok: true };
+}
+
+function hapusTransfer_(d) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Transfer Lunas');
+  var row = Number(d && d.baris);
+  if (!(row >= 2)) throw new Error('Baris tidak valid.');
+  var v = sh.getRange(row, 1, 1, 5).getValues()[0];
+  if (String(v[1]).trim() !== d.dari || String(v[2]).trim() !== d.ke || angka_(v[3]) !== Number(d.jumlah))
+    throw new Error('Data sudah berubah. Muat ulang halaman lalu coba lagi.');
+  logHapus_('Pembayaran', [tgl_(v[0]), v[1] + ' ke ' + v[2], v[3], v[4]].join(' | '));
+  sh.deleteRow(row);
+  return { ok: true };
+}
+
+// Setiap penghapusan dicatat di tab "Log Hapus" agar bisa dicek atau dikembalikan.
+function logHapus_(jenis, isi) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('Log Hapus');
+  if (!sh) {
+    sh = ss.insertSheet('Log Hapus');
+    sh.getRange(1, 1, 1, 3).setValues([['Waktu dihapus', 'Jenis', 'Isi data yang dihapus']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  sh.appendRow([Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'), jenis, isi]);
 }
 
 /* ---------- Bantuan ---------- */
