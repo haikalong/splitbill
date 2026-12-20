@@ -22,6 +22,8 @@ function doPost(e) {
     if (!pin) return json_({ ok: false, error: 'PIN belum diatur di Script Properties.' });
     if (String(body.pin || '') !== String(pin)) return json_({ ok: false, error: 'PIN salah.' });
 
+    if (body.aksi === 'bacaStruk') return json_(bacaStruk_(body.data)); // tidak mengubah Sheet, tanpa antrean
+
     lock.waitLock(20000);
     var hasil;
     if (body.aksi === 'transaksi') hasil = tambahTransaksi_(body.data);
@@ -137,6 +139,67 @@ function tambahAnggota_(d) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Anggota');
   sh.getRange(barisKosong_(sh, 1), 1).setValue(nama);
   return { ok: true };
+}
+
+/* ---------- Membaca struk dengan Gemini ---------- */
+// Butuh Script Property GEMINI_API_KEY. Opsional: GEMINI_MODEL (bawaan: gemini-flash-latest).
+function bacaStruk_(d) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, error: 'Kunci Gemini belum diatur (GEMINI_API_KEY di Script Properties).' };
+  var model = props.getProperty('GEMINI_MODEL') || 'gemini-flash-latest';
+  if (!d || !d.gambar) return { ok: false, error: 'Foto struk kosong.' };
+
+  var anggota = daftarAnggota_();
+  var catatan = String(d.catatan || '').trim();
+  var prompt =
+    'Kamu membaca foto struk/nota makan di Indonesia. Balas HANYA JSON dengan bentuk:\n' +
+    '{"tempat": string, "tanggal": "YYYY-MM-DD" atau "", "items": [{"menu": string, "qty": number, "harga": number, "untuk": [string]}], ' +
+    '"subtotal": number, "total": number, "terbaca": boolean, "catatan_ai": string}\n' +
+    'Aturan: "harga" adalah harga total baris itu (qty x harga satuan) dalam rupiah, angka bulat tanpa titik. ' +
+    '"total" adalah jumlah akhir yang dibayar termasuk pajak, servis, dan potongan. Jangan masukkan pajak, servis, diskon, atau subtotal sebagai item. ' +
+    'Kalau foto bukan struk atau tidak terbaca, isi "terbaca": false dan jelaskan di "catatan_ai". ' +
+    'Daftar nama anggota yang valid: ' + JSON.stringify(anggota) + '. ' +
+    (catatan
+      ? 'Pengguna menulis siapa makan apa: "' + catatan.replace(/"/g, "'") + '". Isi "untuk" setiap item dengan nama dari daftar anggota sesuai keterangan itu. ' +
+        'Item yang dibagi beberapa orang atau "bagi rata" diisi beberapa nama. Kalau tidak yakin, biarkan "untuk" kosong. Jangan mengarang nama di luar daftar.'
+      : 'Isi "untuk" dengan array kosong untuk semua item.');
+
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({
+      contents: [{ parts: [
+        { inline_data: { mime_type: d.mime || 'image/jpeg', data: d.gambar } },
+        { text: prompt }
+      ] }],
+      generationConfig: { responseMimeType: 'application/json' }
+    })
+  });
+  var code = res.getResponseCode();
+  var body = res.getContentText();
+  if (code !== 200) {
+    var pesan = body;
+    try { pesan = JSON.parse(body).error.message; } catch (x) {}
+    return { ok: false, error: 'Gemini menolak (' + code + '): ' + String(pesan).slice(0, 300) };
+  }
+  var teks = '';
+  try {
+    var j = JSON.parse(body);
+    teks = j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
+  } catch (x) { return { ok: false, error: 'Jawaban Gemini tidak terbaca.' }; }
+  var hasil;
+  try { hasil = JSON.parse(teks.replace(/^```(json)?/i, '').replace(/```$/, '').trim()); }
+  catch (x) { return { ok: false, error: 'Gemini tidak mengembalikan data struk yang rapi. Coba foto ulang.' }; }
+
+  hasil.items = (hasil.items || []).map(function (it) {
+    return {
+      menu: String(it.menu || ''), qty: Number(it.qty) || 1, harga: Math.round(Number(it.harga) || 0),
+      untuk: (it.untuk || []).map(String).filter(function (n) { return anggota.indexOf(n) >= 0; })
+    };
+  }).filter(function (it) { return it.harga > 0; });
+  hasil.total = Math.round(Number(hasil.total) || 0);
+  return { ok: true, struk: hasil };
 }
 
 /* ---------- Menghapus ---------- */

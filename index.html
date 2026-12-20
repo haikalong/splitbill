@@ -69,6 +69,21 @@
   .preview div{display:flex;justify-content:space-between;padding:3px 0}
   .preview .warn{color:var(--orange);display:block}
   .submit{width:100%;margin-top:16px;padding:14px;font-size:16px}
+  .ai{background:linear-gradient(135deg,#F3E5F5 0%,#E8EEFB 100%);border:1.5px solid #D1C4E9}
+  .ai h2{color:var(--purple)}
+  .ai textarea{font-size:15px;resize:vertical}
+  .ai .foto{display:flex;gap:10px;align-items:center}
+  .ai img{max-height:120px;max-width:45%;border-radius:10px;border:1px solid var(--line);display:none}
+  .btn-purple{background:var(--purple);color:#fff}
+  .item{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:#fff}
+  .item.kosong{border-color:#FFB74D;background:var(--orange-l)}
+  .item .baris{display:grid;grid-template-columns:1fr 110px 32px;gap:6px}
+  .item .baris input{padding:9px;font-size:14px}
+  .item .chips{margin-top:8px;gap:6px}
+  .item .chip{padding:6px 11px;font-size:13px}
+  .item .chip.semua{border-style:dashed}
+  .item .hint{font-size:12px;color:var(--orange);margin-top:6px;font-weight:600}
+  .link{background:none;border:0;color:var(--teal);font-weight:700;font-size:13px;cursor:pointer;padding:6px 0;text-decoration:underline}
   .hist{padding:12px 0;border-bottom:1px solid var(--line)}
   .hist:last-child{border:0}
   .hist .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
@@ -143,6 +158,18 @@
 
   <!-- TAMBAH MAKAN -->
   <div class="page" id="p-makan">
+    <section class="ai">
+      <h2>📷 Isi otomatis dari foto struk</h2>
+      <input type="file" id="s-file" accept="image/*" style="display:none" onchange="pilihFoto(this)">
+      <div class="foto">
+        <button class="btn btn-ghost" style="border-color:var(--purple);color:var(--purple)" onclick="$('s-file').click()">📷 Foto / pilih struk</button>
+        <img id="s-prev" alt="Foto struk">
+      </div>
+      <label>Siapa makan apa? (opsional)</label>
+      <textarea id="s-cat" rows="2" placeholder="Contoh: Alwan nasi goreng, Chris es teh, kerupuk bagi rata"></textarea>
+      <button class="btn btn-purple submit" id="s-baca" onclick="bacaStruk()" style="margin-top:10px">✨ Baca struk</button>
+      <div class="small" style="margin-top:8px">Hasil bacaan AI masuk ke formulir di bawah dan tetap bisa dicek serta diubah sebelum disimpan.</div>
+    </section>
     <section>
       <h2><span class="dot" style="background:var(--orange)"></span>Catat makan / jajan</h2>
       <div class="row2">
@@ -161,9 +188,17 @@
 
       <div id="box-menu" style="display:none">
         <label>Menu yang dipesan</label>
-        <div class="small" style="margin-bottom:6px">Nama · Menu · Harga. Pajak dan servis dibagi otomatis sesuai harga.</div>
-        <div id="menu-rows"></div>
-        <button class="btn btn-ghost btn-s" onclick="tambahBarisMenu()">+ Tambah menu</button>
+        <div id="struk-box" style="display:none">
+          <div class="small" style="margin-bottom:6px">Hasil baca struk. Ketuk nama untuk tiap menu; pilih beberapa nama kalau dibagi.</div>
+          <div id="struk-items"></div>
+          <button class="btn btn-ghost btn-s" onclick="tambahItemStruk()">+ Tambah menu</button>
+          <button class="link" onclick="tutupStruk()">Isi manual saja</button>
+        </div>
+        <div id="manual-box">
+          <div class="small" style="margin-bottom:6px">Nama · Menu · Harga. Pajak dan servis dibagi otomatis sesuai harga.</div>
+          <div id="menu-rows"></div>
+          <button class="btn btn-ghost btn-s" onclick="tambahBarisMenu()">+ Tambah menu</button>
+        </div>
       </div>
 
       <div class="preview" id="m-prev"></div>
@@ -356,6 +391,7 @@ function render(){
   else document.querySelectorAll("#menu-rows select").forEach(s=>{ const v=s.value; s.innerHTML=opsi; if(D.anggota.includes(v)) s.value=v; });
 
   renderRiwayat();
+  if(itemsStruk) renderStruk();
   preview(); saranJumlah();
 }
 
@@ -427,6 +463,14 @@ function tambahBarisMenu(){
   $("menu-rows").appendChild(div); preview();
 }
 function bacaMenu(){
+  if(itemsStruk){
+    const out = [];
+    itemsStruk.forEach(it=>{
+      const h = Number(it.harga)||0, u = it.untuk||[];
+      if(h>0 && u.length) u.forEach(n=>out.push({nama:n, menu:(it.menu||"")+(u.length>1?` (dibagi ${u.length})`:""), harga:h/u.length}));
+    });
+    return out;
+  }
   return [...document.querySelectorAll("#menu-rows .menu-row")].map(r=>{
     const [s,m,h] = r.querySelectorAll("select,input");
     return {nama:s.value, menu:m.value.trim(), harga:Number(h.value)};
@@ -442,13 +486,17 @@ function preview(){
     else { const s = tot/p.length; html = p.map(n=>`<div><span>${esc(n)}${n===byr?" (yang bayar)":""}</span><b>${rp(s)}</b></div>`).join(""); }
   } else {
     const rows = bacaMenu(), sum = rows.reduce((s,r)=>s+r.harga,0);
+    const belum = itemsStruk ? itemsStruk.filter(it=>Number(it.harga)>0 && !(it.untuk||[]).length).length : 0;
+    if(belum) html = `<span class="warn">${belum} menu belum dipilih siapa yang makan.</span>`;
     if(!rows.length) html = `<span class="warn">Isi minimal satu menu beserta harganya.</span>`;
     else {
-      const f = tot>0 ? tot/sum : 1, by = {};
+      const sumAll = itemsStruk ? itemsStruk.reduce((s,it)=>s+(Number(it.harga)||0),0) : sum;
+      const f = tot>0 ? tot/(belum ? sumAll : sum) : 1, by = {};
       rows.forEach(r=>by[r.nama]=(by[r.nama]||0)+r.harga*f);
       html = Object.entries(by).map(([n,v])=>`<div><span>${esc(n)}${n===byr?" (yang bayar)":""}</span><b>${rp(v)}</b></div>`).join("");
-      if(tot>0 && Math.abs(f-1)>0.0001) html += `<span class="small">Harga menu Rp${sum.toLocaleString("id-ID")}, struk ${rp(tot)} (pajak/servis ${((f-1)*100).toFixed(1).replace(".",",")}%).</span>`;
+      if(!belum && tot>0 && Math.abs(f-1)>0.0001) html += `<span class="small">Harga menu Rp${sum.toLocaleString("id-ID")}, struk ${rp(tot)} (pajak/servis ${((f-1)*100).toFixed(1).replace(".",",")}%).</span>`;
       if(tot>0 && f<1) html += `<span class="warn">Total struk lebih kecil dari jumlah harga menu. Periksa lagi.</span>`;
+      if(belum) html = `<span class="warn">${belum} menu belum dipilih siapa yang makan.</span>` + html;
     }
   }
   $("m-prev").innerHTML = tot>0 ? `<div style="font-weight:700;margin-bottom:4px"><span>Bagian masing-masing</span></div>`+html : `<span class="small">Isi total struk untuk melihat bagian masing-masing.</span>`;
@@ -460,28 +508,93 @@ let pinResolve = null;
 function mintaPin(){ return new Promise(res=>{ pinResolve=res; $("pinInput").value=""; $("pinModal").style.display="flex"; setTimeout(()=>$("pinInput").focus(),50); }); }
 function tutupPin(v){ $("pinModal").style.display="none"; if(pinResolve){ pinResolve(v); pinResolve=null; } }
 
-async function kirim(aksi, data, tombol){
-  if(!API_URL){ toast("Mode contoh: data tidak disimpan. Isi API_URL dulu.", true); return false; }
+async function panggil(aksi, data, tombol, teksTunggu){
+  if(!API_URL){ toast("Mode contoh: data tidak disimpan. Isi API_URL dulu.", true); return null; }
   let pin = localStorage.getItem("patunganPin");
-  if(!pin){ pin = await mintaPin(); if(!pin) return false; }
-  tombol.disabled = true; const teks = tombol.textContent; tombol.textContent = "Menyimpan…";
+  if(!pin){ pin = await mintaPin(); if(!pin) return null; }
+  tombol.disabled = true; const teks = tombol.textContent; tombol.textContent = teksTunggu || "Menyimpan…";
   try{
     const r = await fetch(API_URL, {method:"POST", body: JSON.stringify({aksi, pin, data})});
     const j = await r.json();
-    if(!j.ok){ if(/PIN/i.test(j.error)) localStorage.removeItem("patunganPin"); throw new Error(j.error); }
+    if(!j.ok){ if(/PIN salah/i.test(j.error)) localStorage.removeItem("patunganPin"); throw new Error(j.error); }
     localStorage.setItem("patunganPin", pin);
-    D = j.data; render(); return true;
-  }catch(e){ toast(e.message, true); return false; }
+    return j;
+  }catch(e){ toast(e.message, true); return null; }
   finally{ tombol.disabled = false; tombol.textContent = teks; }
 }
+async function kirim(aksi, data, tombol){
+  const j = await panggil(aksi, data, tombol);
+  if(!j) return false;
+  D = j.data; render(); return true;
+}
+
+/* ---------- Foto struk + Gemini ---------- */
+let itemsStruk = null, fotoB64 = null;
+function pilihFoto(inp){
+  const f = inp.files && inp.files[0]; if(!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = ()=>{
+    const maks = 1600, sk = Math.min(1, maks/Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width*sk); c.height = Math.round(img.height*sk);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const durl = c.toDataURL("image/jpeg", 0.82);
+    fotoB64 = durl.split(",")[1];
+    $("s-prev").src = durl; $("s-prev").style.display = "block";
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = ()=>toast("Foto tidak bisa dibuka. Coba format JPG/PNG.", true);
+  img.src = url;
+}
+async function bacaStruk(){
+  if(!fotoB64) return toast("Pilih atau foto struk dulu.", true);
+  const j = await panggil("bacaStruk", {gambar: fotoB64, mime:"image/jpeg", catatan: $("s-cat").value.trim()}, $("s-baca"), "✨ Membaca struk…");
+  if(!j) return;
+  const st = j.struk || {};
+  if(st.terbaca === false || !(st.items||[]).length){ return toast("Struk tidak terbaca" + (st.catatan_ai ? ": " + st.catatan_ai : ". Coba foto lebih jelas."), true); }
+  if(st.tempat) $("m-tmp").value = st.tempat;
+  if(st.total > 0) $("m-tot").value = st.total;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(st.tanggal||"") && st.tanggal <= hariIni()) $("m-tgl").value = st.tanggal;
+  itemsStruk = st.items.map(it=>({menu: it.qty>1 ? `${it.menu} x${it.qty}` : it.menu, harga: it.harga, untuk: it.untuk||[]}));
+  setCara("Per menu"); $("struk-box").style.display="block"; $("manual-box").style.display="none";
+  renderStruk();
+  const jum = st.items.reduce((s,i)=>s+i.harga,0);
+  toast(`Terbaca ${st.items.length} menu ✓ Cek dan pilih siapa yang makan.`);
+  if(st.total>0 && jum>st.total*1.02) toast("Jumlah harga menu melebihi total struk. Mohon cek lagi.", true);
+  $("struk-box").scrollIntoView({behavior:"smooth", block:"start"});
+}
+function renderStruk(){
+  if(!itemsStruk) return;
+  $("struk-items").innerHTML = itemsStruk.map((it,i)=>{
+    const semua = D.anggota.length && D.anggota.every(n=>it.untuk.includes(n));
+    return `<div class="item ${it.untuk.length?"":"kosong"}">
+      <div class="baris"><input value="${esc(it.menu)}" placeholder="Menu" oninput="itemsStruk[${i}].menu=this.value">
+      <input type="number" inputmode="numeric" value="${it.harga}" oninput="itemsStruk[${i}].harga=Number(this.value);preview()">
+      <button class="x" onclick="itemsStruk.splice(${i},1);renderStruk()">×</button></div>
+      <div class="chips">${D.anggota.map(n=>`<span class="chip ${it.untuk.includes(n)?"on":""}" onclick="toggleUntuk(${i},'${esc(n)}')">${esc(n)}</span>`).join("")}
+      <span class="chip semua ${semua?"on":""}" onclick="semuaUntuk(${i})">Bagi semua</span></div>
+      ${it.untuk.length>1?`<div class="small" style="margin-top:4px">Dibagi ${it.untuk.length} orang, masing-masing ${rp((Number(it.harga)||0)/it.untuk.length)} sebelum pajak/servis.</div>`:""}
+      ${it.untuk.length?"":`<div class="hint">Pilih siapa yang makan menu ini.</div>`}
+    </div>`;
+  }).join("") || `<div class="small">Tidak ada menu. Tambahkan manual.</div>`;
+  preview();
+}
+function toggleUntuk(i,n){ const u=itemsStruk[i].untuk; const k=u.indexOf(n); if(k>=0) u.splice(k,1); else u.push(n); renderStruk(); }
+function semuaUntuk(i){ const it=itemsStruk[i]; it.untuk = D.anggota.every(n=>it.untuk.includes(n)) ? [] : [...D.anggota]; renderStruk(); }
+function tambahItemStruk(){ itemsStruk.push({menu:"", harga:0, untuk:[]}); renderStruk(); }
+function tutupStruk(){ itemsStruk=null; $("struk-box").style.display="none"; $("manual-box").style.display="block"; preview(); }
 
 async function kirimMakan(){
   const data = {tanggal:$("m-tgl").value, tempat:$("m-tmp").value.trim(), pembayar:$("m-byr").value, total:Number($("m-tot").value), cara};
   if(!data.tanggal||!data.tempat||!(data.total>0)) return toast("Isi tanggal, tempat, dan total.", true);
   if(cara==="Rata"){ data.peserta = [...document.querySelectorAll("#m-peserta .chip.on")].map(e=>e.dataset.n); if(!data.peserta.length) return toast("Pilih peserta.", true); }
-  else { data.menu = bacaMenu(); if(!data.menu.length) return toast("Isi menu dan harga.", true); }
+  else {
+    if(itemsStruk && itemsStruk.some(it=>Number(it.harga)>0 && !(it.untuk||[]).length)) return toast("Masih ada menu yang belum dipilih siapa yang makan.", true);
+    data.menu = bacaMenu().map(m=>({...m, harga: Math.round(m.harga*100)/100}));
+    if(!data.menu.length) return toast("Isi menu dan harga.", true);
+  }
   if(await kirim("transaksi", data, $("m-kirim"))){
-    toast("Tersimpan ✓"); $("m-tmp").value=""; $("m-tot").value=""; $("menu-rows").innerHTML=""; tambahBarisMenu(); tambahBarisMenu(); buka("ringkasan");
+    toast("Tersimpan ✓"); $("m-tmp").value=""; $("m-tot").value=""; $("menu-rows").innerHTML=""; tambahBarisMenu(); tambahBarisMenu();
+    tutupStruk(); $("s-cat").value=""; $("s-prev").style.display="none"; $("s-file").value=""; fotoB64=null; buka("ringkasan");
   }
 }
 async function kirimTransfer(){
