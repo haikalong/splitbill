@@ -381,6 +381,8 @@ let D = null, cara = "Rata", hitung = null;
 const $ = id => document.getElementById(id);
 const rp = n => "Rp" + Math.round(n).toLocaleString("id-ID");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Teks sebagai argumen JavaScript di dalam atribut onclick: aman untuk nama yang memuat ' " \ dan sejenisnya.
+const jsArg = s => esc(JSON.stringify(String(s ?? "")));
 const hariIni = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const fmtTgl = s => { if(!s) return ""; const [y,m,d] = s.split("-"); return `${d}/${m}/${y}`; };
 const isSaldoAwal = t => /^saldo awal/i.test(t.tempat||"");
@@ -459,7 +461,7 @@ function render(){
     <div class="debt">
       <div class="who">${esc(p.dari)} → ${esc(p.ke)}<small>${esc(p.dari)} perlu transfer ke ${esc(p.ke)}</small></div>
       <div class="amt">${rp(p.utang)}</div>
-      <button class="btn btn-red btn-s" onclick="lunasi('${esc(p.dari)}','${esc(p.ke)}',${p.utang})">Lunasi</button>
+      <button class="btn btn-red btn-s" onclick="lunasi(${jsArg(p.dari)},${jsArg(p.ke)},${p.utang})">Lunasi</button>
     </div>`).join("") : `<div class="empty">🎉 Semua utang sudah beres</div>`;
   $("beres").innerHTML = beres.map(p=>`<div><span>${esc(p.dari)} ke ${esc(p.ke)}</span><span>0</span></div>`).join("") || `<div class="small">Belum ada.</div>`;
 
@@ -509,13 +511,13 @@ function renderRiwayat(){
     return `<div class="hist"><div class="top"><span><span class="tag ${sa?"s":"m"}">${sa?"SALDO AWAL":t.cara==="Rata"?"RATA":"PER MENU"}</span>${esc(t.tempat)}</span><span>${rp(t.total)}</span></div>
       <div class="meta">${fmtTgl(t.tanggal)} · dibayar ${esc(t.pembayar)} · ${esc(t.id)}</div>
       ${b.length?`<details><summary>Bagian tiap orang</summary>${b.map(y=>`<div><span>${esc(y.nama)}${y.nama===t.pembayar?" (yang bayar)":""}</span><span>${rp(y.nilai)}</span></div>`).join("")}</details>`:""}
-      <div class="act"><button class="del" onclick="hapusMakan(this,'${esc(t.id)}',${t.baris})">🗑 Hapus</button></div>
+      <div class="act"><button class="del" onclick="hapusMakan(this,${jsArg(t.id)},${t.baris})">🗑 Hapus</button></div>
     </div>`;
   }).join("") : `<div class="small">Belum ada catatan makan.</div>`;
 
   // Pembayaran per orang
   if(orangRw!=="Semua" && !D.anggota.includes(orangRw)) orangRw = "Semua";
-  $("rw-orang").innerHTML = ["Semua",...D.anggota].map(n=>`<span class="chip ${n===orangRw?"on":""}" onclick="pilihOrang('${esc(n)}')">${esc(n)}</span>`).join("");
+  $("rw-orang").innerHTML = ["Semua",...D.anggota].map(n=>`<span class="chip ${n===orangRw?"on":""}" onclick="pilihOrang(${jsArg(n)})">${esc(n)}</span>`).join("");
   let tr = [...D.transfer].sort((a,b)=>(b.tanggal||"").localeCompare(a.tanggal||"") || (b.baris||0)-(a.baris||0));
   if(orangRw!=="Semua"){
     tr = tr.filter(x=>x.dari===orangRw || x.ke===orangRw);
@@ -530,7 +532,7 @@ function renderRiwayat(){
     if(orangRw!=="Semua") tag = x.dari===orangRw ? `<span class="tag k">KELUAR</span>` : `<span class="tag d">MASUK</span>`;
     return `<div class="hist"><div class="top"><span>${tag}${esc(x.dari)} → ${esc(x.ke)}</span><span>${rp(x.jumlah)}</span></div>
       <div class="meta">${fmtTgl(x.tanggal)}${x.catatan?" · "+esc(x.catatan):""}</div>
-      <div class="act"><button class="del" onclick="hapusBayar(this,${x.baris},'${esc(x.dari)}','${esc(x.ke)}',${x.jumlah})">🗑 Hapus</button></div>
+      <div class="act"><button class="del" onclick="hapusBayar(this,${x.baris},${jsArg(x.dari)},${jsArg(x.ke)},${x.jumlah})">🗑 Hapus</button></div>
     </div>`;
   }).join("") : `<div class="small" style="margin-top:8px">Belum ada pembayaran${orangRw!=="Semua"?" untuk "+esc(orangRw):""}.</div>`;
 }
@@ -538,7 +540,7 @@ function renderRiwayat(){
 async function hapusMakan(btn, id, baris){
   const t = D.transaksi.find(x=>x.id===id && x.baris===baris); if(!t) return;
   if(!confirm(`Hapus catatan "${t.tempat}" (${rp(t.total)}, dibayar ${t.pembayar})?\n\nUtang dari catatan ini akan ikut hilang. Setelah itu Anda bisa mencatat ulang yang benar.`)) return;
-  if(await kirim("hapusTransaksi", {id, baris}, btn)) toast("Catatan makan dihapus ✓");
+  if(await kirim("hapusTransaksi", {id, baris, tempat:t.tempat, total:t.total}, btn)) toast("Catatan makan dihapus ✓");
 }
 async function hapusBayar(btn, baris, dari, ke, jumlah){
   if(!confirm(`Hapus pembayaran ${dari} → ${ke} sebesar ${rp(jumlah)}?`)) return;
@@ -679,7 +681,7 @@ function renderStruk(){
       <div class="baris"><input value="${esc(it.menu)}" placeholder="Menu" oninput="itemsStruk[${i}].menu=this.value">
       <input type="number" inputmode="numeric" value="${it.harga}" oninput="itemsStruk[${i}].harga=Number(this.value);preview()">
       <button class="x" onclick="itemsStruk.splice(${i},1);renderStruk()">×</button></div>
-      <div class="chips">${D.anggota.map(n=>`<span class="chip ${it.untuk.includes(n)?"on":""}" onclick="toggleUntuk(${i},'${esc(n)}')">${esc(n)}</span>`).join("")}
+      <div class="chips">${D.anggota.map(n=>`<span class="chip ${it.untuk.includes(n)?"on":""}" onclick="toggleUntuk(${i},${jsArg(n)})">${esc(n)}</span>`).join("")}
       <span class="chip semua ${semua?"on":""}" onclick="semuaUntuk(${i})">Bagi semua</span></div>
       ${it.untuk.length>1?`<div class="small" style="margin-top:4px">Dibagi ${it.untuk.length} orang, masing-masing ${rp((Number(it.harga)||0)/it.untuk.length)} sebelum pajak/servis.</div>`:""}
       ${it.untuk.length?"":`<div class="hint">Pilih siapa yang makan menu ini.</div>`}
@@ -744,7 +746,7 @@ function qTambahNama(){
   v.split(",").map(x=>x.trim()).filter(Boolean).forEach(n=>{
     if(Q.nama.some(a=>a.toLowerCase()===n.toLowerCase())) return toast(`${n} sudah ada.`, true);
     Q.nama.push(n);
-    Q.struk.forEach(st=>{ if(st.cara==="Rata") st.peserta.push(n); if(!st.pembayar) st.pembayar = n; });
+    Q.struk.forEach(st=>{ if(!st.peserta.includes(n)) st.peserta.push(n); if(!st.pembayar) st.pembayar = n; });
   });
   $("q-namabaru").value=""; qRender();
 }

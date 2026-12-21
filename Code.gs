@@ -55,7 +55,7 @@ function bacaSemua_() {
   var transaksi = isi_(ss.getSheetByName('Transaksi'), 7)
     .map(function (r, i) {
       return {
-        baris: i + 2, id: String(r[0]), tanggal: tgl_(r[1]), tempat: String(r[2]),
+        baris: i + 2, id: String(r[0]).trim() || idTransaksi_(i + 2), tanggal: tgl_(r[1]), tempat: String(r[2]),
         pembayar: String(r[3]).trim(), total: angka_(r[4]),
         cara: String(r[5]).trim(), peserta: String(r[6])
       };
@@ -107,7 +107,7 @@ function tambahTransaksi_(d) {
 
   var row = barisKosong_(sh, 3); // kolom C (Tempat) menandai baris terisi
   sh.getRange(row, 2, 1, 6).setValues([[keTanggal_(d.tanggal), String(d.tempat), d.pembayar, Number(d.total), d.cara, peserta]]);
-  var id = 'T' + ('000' + (row - 1)).slice(-3);
+  var id = idTransaksi_(row);
 
   if (d.cara === 'Per menu') {
     var shm = ss.getSheetByName('Rincian Menu');
@@ -214,7 +214,13 @@ function hapusTransaksi_(d) {
   var row = Number(d && d.baris);
   if (!(row >= 2)) throw new Error('Baris tidak valid.');
   var v = sh.getRange(row, 1, 1, 7).getValues()[0];
-  if (String(v[0]) !== String(d.id) || String(v[2]).trim() === '') throw new Error('Data sudah berubah. Muat ulang halaman lalu coba lagi.');
+  var idBaris = String(v[0]).trim() || idTransaksi_(row);
+  // Baris yang dikosongkan dipakai lagi oleh transaksi baru dengan ID yang sama,
+  // jadi tempat dan total juga dicocokkan agar HP yang belum memuat ulang tidak menghapus transaksi baru.
+  var berubah = idBaris !== String(d.id) || String(v[2]).trim() === '' ||
+    (d.tempat !== undefined && String(v[2]) !== String(d.tempat)) ||
+    (d.total !== undefined && angka_(v[4]) !== Number(d.total));
+  if (berubah) throw new Error('Data sudah berubah. Muat ulang halaman lalu coba lagi.');
   logHapus_('Makan bersama', [d.id, tgl_(v[1]), v[2], 'dibayar ' + v[3], v[4], v[5], v[6]].join(' | '));
   sh.getRange(row, 2, 1, 6).clearContent();
 
@@ -261,6 +267,12 @@ function logHapus_(jenis, isi) {
 function daftarAnggota_() {
   return isi_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Anggota'), 1)
     .map(function (r) { return String(r[0]).trim(); }).filter(String);
+}
+
+// ID transaksi dari nomor baris: T001 ... T999, lalu T1000 dan seterusnya (sama dengan TEXT(ROW()-1;"000")).
+function idTransaksi_(row) {
+  var n = row - 1;
+  return 'T' + (n < 1000 ? ('000' + n).slice(-3) : String(n));
 }
 
 function cekNama_(n, anggota) {
