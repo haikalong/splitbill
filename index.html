@@ -102,6 +102,24 @@
   .hasil .tf div{display:flex;justify-content:space-between;padding:4px 0;color:var(--red);font-weight:700}
   .sbox{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
   .shead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .kartu{background:#FDFCF8;border-radius:14px;padding:22px 18px 18px;box-shadow:0 1px 6px rgba(0,0,0,.08);font-size:14px;color:#1F2933;position:relative;margin-bottom:6px}
+  .kartu:after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:10px;background:linear-gradient(-45deg,transparent 6px,#FDFCF8 0) 0 0/14px 10px repeat-x,linear-gradient(45deg,transparent 6px,#FDFCF8 0) 0 0/14px 10px repeat-x}
+  .k-judul{text-align:center;font-weight:600;letter-spacing:2px;font-size:17px}
+  .k-sub{text-align:center;color:#7A7A72;font-size:12px;margin-top:2px}
+  .k-total{text-align:center;font-weight:700;font-size:34px;margin-top:12px;letter-spacing:-.5px}
+  .k-lbl{text-align:center;color:#7A7A72;font-size:12px;letter-spacing:1px}
+  .k-garis{border-top:2px dashed #DAD7CC;margin:14px 0}
+  .k-org{display:flex;align-items:center;gap:10px;font-size:16px}
+  .k-org .k-nama{flex:1;font-weight:600}
+  .k-dot{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
+  .k-row{display:flex;justify-content:space-between;gap:10px;color:#55554F;font-size:13px;padding:3px 0 3px 40px}
+  .k-row span:first-child{flex:1}
+  .k-kecil{padding-left:0}
+  .k-hijau{color:#2E7D32}
+  .k-tf-j{font-weight:800;font-size:12px;letter-spacing:1px;color:#C62828;margin-bottom:6px;text-transform:uppercase}
+  .k-tf{display:flex;justify-content:space-between;padding:4px 0;font-size:15px}
+  .k-tf b{color:#C62828}
+  .k-kaki{text-align:center;color:#9A988F;font-size:11px;margin-top:16px}
   .note{background:var(--blue-l);color:var(--blue);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:600;margin-bottom:4px}
   nav button{font-size:11px}
   .link{background:none;border:0;color:var(--teal);font-weight:700;font-size:13px;cursor:pointer;padding:6px 0;text-decoration:underline}
@@ -312,10 +330,12 @@
     <section>
       <h2><span class="dot" style="background:var(--red)"></span>Total akhir</h2>
       <div class="hasil" id="q-hasil"></div>
-      <div class="row2" style="margin-top:14px">
-        <button class="btn btn-teal" onclick="qBagikan()">📤 Bagikan</button>
-        <button class="btn btn-ghost" onclick="qBaru()">Mulai baru</button>
+      <button class="btn btn-teal submit" onclick="qBagikanGambar()">🖼 Bagikan sebagai gambar</button>
+      <div class="row2" style="margin-top:10px">
+        <button class="btn btn-ghost" onclick="qSimpanGambar()">⬇ Simpan gambar</button>
+        <button class="btn btn-ghost" onclick="qBagikan()">📤 Bagikan teks</button>
       </div>
+      <button class="link" style="display:block;margin:10px auto 0" onclick="qBaru()">Mulai split baru</button>
     </section>
   </div>
 </main>
@@ -837,17 +857,128 @@ function qHitung(){
   $("q-hasil-struk").innerHTML = h;
 
   if(!Q.nama.length){ $("q-hasil").innerHTML = `<div class="small">Tambahkan nama dan struk untuk melihat total akhir.</div>`; return; }
-  const T = qTotal();
-  const totalSemua = Q.struk.reduce((s,x)=>s+(x.total||0),0);
-  let g = `<div class="small" style="margin-bottom:6px">${Q.struk.length} struk · total ${rp(totalSemua)}</div>`;
-  g += Q.struk.map((x,i)=>`<div class="r" style="font-size:14px"><span>${i+1}. ${esc(namaStruk(x,i))}<br><span class="small">dibayar ${esc(x.pembayar||"-")}</span></span><span>${rp(x.total||0)}</span></div>`).join("");
-  if(T.masalah.length) g += `<div class="small" style="color:var(--orange);font-weight:700;margin:8px 0">${T.masalah.map(esc).join("<br>")}</div>`;
-  g += `<div class="small" style="font-weight:800;margin:12px 0 2px;color:var(--ink)">Per orang</div>`;
-  g += Q.nama.map(n=>`<div class="r" style="font-size:14px"><span>${esc(n)}<br><span class="small">bagian ${rp(T.bagian[n])} · sudah bayar ${rp(T.dibayar[n])}</span></span><b>${rp(T.bagian[n])}</b></div>`).join("");
-  g += T.tf.length ? `<div class="tf"><div style="color:var(--ink);font-weight:800">Transfer akhir</div>${T.tf.map(t=>`<div><span>${esc(t.dari)} → ${esc(t.ke)}</span><span>${rp(t.jml)}</span></div>`).join("")}</div>`
-                   : (totalSemua>0 && !T.masalah.length ? `<div class="empty" style="margin-top:10px">Tidak ada yang perlu transfer.</div>` : "");
-  $("q-hasil").innerHTML = g;
+  const d = qData();
+  $("q-hasil").innerHTML = (d.masalah.length ? `<div class="small" style="color:var(--orange);font-weight:700;margin-bottom:8px">${d.masalah.map(esc).join("<br>")}</div>` : "") + qKartuHTML(d);
 }
+/* ---------- Kartu hasil Split cepat (tampilan struk + gambar) ---------- */
+const WARNA = ["#5B21D6","#00BFA5","#E65100","#C62828","#1E88E5","#8E24AA","#2E7D32","#F9A825","#00838F","#D81B60"];
+function qData(){
+  const T = qTotal();
+  const total = Q.struk.reduce((s,x)=>s+(x.total||0),0);
+  const banyak = Q.struk.length > 1;
+  const judul = banyak ? "Split bill" : namaStruk(Q.struk[0],0);
+  const sub = `${fmtTgl(hariIni())}${banyak?` · ${Q.struk.length} struk`:""}`;
+  const orang = Q.nama.map((n,ix)=>{
+    const baris = [];
+    Q.struk.forEach((st,i)=>{
+      const {by} = qBagianStruk(st);
+      if(!(by[n]>0) || !(st.total>0)) return;
+      let ket;
+      if(st.cara==="Rata"){
+        const p = st.peserta.filter(x=>Q.nama.includes(x)).length;
+        ket = `${banyak?namaStruk(st,i):"Total bill"} (1/${p})`;
+      } else {
+        const m = st.items.filter(it=>it.untuk.includes(n)).map(it=>(it.menu||"Menu")+(it.untuk.length>1?` (1/${it.untuk.length})`:""));
+        ket = (banyak?namaStruk(st,i)+": ":"") + (m.join(", ") || "Menu");
+      }
+      baris.push({ket, jml:by[n]});
+    });
+    return {nama:n, warna:WARNA[ix%WARNA.length], total:T.bagian[n], bayar:T.dibayar[n], baris};
+  }).filter(o=>o.total>0 || o.bayar>0);
+  return {judul, sub, total, orang, tf:T.tf, masalah:T.masalah, struk:Q.struk.map((x,i)=>({nama:namaStruk(x,i), total:x.total||0, pembayar:x.pembayar||"-"}))};
+}
+function qKartuHTML(d){
+  let h = `<div class="kartu"><div class="k-judul">${esc(d.judul.toUpperCase())}</div><div class="k-sub">${esc(d.sub)}</div>
+    <div class="k-total">${rp(d.total)}</div><div class="k-lbl">TOTAL</div>`;
+  if(d.struk.length>1) h += `<div class="k-garis"></div>` + d.struk.map((s,i)=>`<div class="k-row k-kecil"><span>${i+1}. ${esc(s.nama)} · dibayar ${esc(s.pembayar)}</span><span>${rp(s.total)}</span></div>`).join("");
+  d.orang.forEach(o=>{
+    h += `<div class="k-garis"></div><div class="k-org"><span class="k-dot" style="background:${o.warna}">${esc(o.nama.charAt(0).toUpperCase())}</span><span class="k-nama">${esc(o.nama)}</span><b>${rp(o.total)}</b></div>`;
+    h += o.baris.map(b=>`<div class="k-row"><span>${esc(b.ket)}</span><span>${rp(b.jml)}</span></div>`).join("");
+    if(o.bayar>0) h += `<div class="k-row k-hijau"><span>Sudah membayar struk</span><span>${rp(o.bayar)}</span></div>`;
+  });
+  h += `<div class="k-garis"></div>`;
+  h += d.tf.length ? `<div class="k-tf-j">Transfer</div>` + d.tf.map(t=>`<div class="k-tf"><span>${esc(t.dari)} → ${esc(t.ke)}</span><b>${rp(t.jml)}</b></div>`).join("")
+                   : `<div class="k-tf-j" style="color:#2E7D32">Tidak ada yang perlu transfer</div>`;
+  h += `<div class="k-kaki">Dihitung dengan Splitbill</div></div>`;
+  return h;
+}
+// Menggambar kartu ke kanvas (tanpa pustaka luar) supaya bisa disimpan/dibagikan sebagai PNG
+function qGambar(){
+  const d = qData(), W = 1080, P = 80, F = "system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+  const cv = document.createElement("canvas"), c = cv.getContext("2d");
+  const bungkus = (teks, lebar, font)=>{ c.font=font; const kata=String(teks).split(" "), out=[]; let l="";
+    kata.forEach(k=>{ const t=l?l+" "+k:k; if(c.measureText(t).width>lebar && l){ out.push(l); l=k; } else l=t; }); if(l) out.push(l); return out; };
+  const gambar = (draw)=>{
+    let y = 0;
+    const teks = (t,x,font,warna,align)=>{ if(draw){ c.font=font; c.fillStyle=warna; c.textAlign=align||"left"; c.fillText(t,x,y); } };
+    const garis = ()=>{ y+=40; if(draw){ c.strokeStyle="#C9C6BC"; c.lineWidth=3; c.setLineDash([16,12]); c.beginPath(); c.moveTo(P,y); c.lineTo(W-P,y); c.stroke(); c.setLineDash([]); } y+=56; };
+    y = 150; teks(d.judul.toUpperCase(), W/2, `600 52px ${F}`, "#1F2933", "center");
+    y += 56; teks(d.sub, W/2, `400 34px ${F}`, "#7A7A72", "center");
+    y += 130; teks(rp(d.total), W/2, `700 120px ${F}`, "#1F2933", "center");
+    y += 62; teks("TOTAL", W/2, `500 34px ${F}`, "#7A7A72", "center");
+    if(d.struk.length>1){ garis(); d.struk.forEach((s,i)=>{ const ls = bungkus(`${i+1}. ${s.nama} · dibayar ${s.pembayar}`, W-2*P-260, `400 34px ${F}`);
+      ls.forEach((l,k)=>{ teks(l, P, `400 34px ${F}`, "#55554F"); if(k===0) teks(rp(s.total), W-P, `500 34px ${F}`, "#55554F", "right"); y+=48; }); }); y-=48; }
+    d.orang.forEach(o=>{
+      garis(); y += 10;
+      if(draw){ c.fillStyle=o.warna; c.beginPath(); c.arc(P+44, y-16, 44, 0, Math.PI*2); c.fill();
+        c.font=`700 40px ${F}`; c.fillStyle="#fff"; c.textAlign="center"; c.fillText(o.nama.charAt(0).toUpperCase(), P+44, y-2); }
+      teks(o.nama, P+118, `500 46px ${F}`, "#1F2933"); teks(rp(o.total), W-P, `600 46px ${F}`, "#1F2933", "right");
+      y += 76;
+      o.baris.forEach(b=>{ const ls = bungkus(b.ket, W-2*P-118-260, `400 36px ${F}`);
+        ls.forEach((l,k)=>{ teks(l, P+118, `400 36px ${F}`, "#55554F"); if(k===0) teks(rp(b.jml), W-P, `400 36px ${F}`, "#55554F", "right"); y+=50; }); });
+      if(o.bayar>0){ teks("Sudah membayar struk", P+118, `400 36px ${F}`, "#2E7D32"); teks(rp(o.bayar), W-P, `400 36px ${F}`, "#2E7D32", "right"); y+=50; }
+      y -= 50;
+    });
+    garis();
+    if(d.tf.length){
+      teks("TRANSFER", P, `700 36px ${F}`, "#C62828"); y += 66;
+      d.tf.forEach(t=>{ teks(`${t.dari} → ${t.ke}`, P, `500 42px ${F}`, "#1F2933"); teks(rp(t.jml), W-P, `700 42px ${F}`, "#C62828", "right"); y += 64; });
+      y -= 64;
+    } else teks("Tidak ada yang perlu transfer", W/2, `600 40px ${F}`, "#2E7D32", "center");
+    y += 110; teks("Dihitung dengan Splitbill", W/2, `400 30px ${F}`, "#9A988F", "center");
+    return y + 110;
+  };
+  cv.width = W; cv.height = Math.ceil(gambar(false));
+  c.fillStyle = "#F3F1EA"; c.fillRect(0,0,W,cv.height);
+  // kertas dengan tepi bawah bergerigi
+  const H = cv.height - 40, gig = 36;
+  c.fillStyle = "#FDFCF8"; c.beginPath(); c.moveTo(40,40); c.lineTo(W-40,40); c.lineTo(W-40,H);
+  for(let x=W-40; x>40; x-=gig){ c.lineTo(x-gig/2, H-gig/2); c.lineTo(Math.max(40,x-gig), H); }
+  c.closePath(); c.fill();
+  gambar(true);
+  return cv.toDataURL("image/png");
+}
+async function qFileGambar(){ const url = qGambar(); const blob = await (await fetch(url)).blob(); return {url, blob, file:new File([blob], `splitbill-${hariIni()}.png`, {type:"image/png"})}; }
+const isAplikasi = ()=>!!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+async function bagikanDiAplikasi(url, nama){
+  const P = window.Capacitor.Plugins;
+  const tulis = await P.Filesystem.writeFile({path:nama, data:url.split(",")[1], directory:"CACHE"});
+  await P.Share.share({title:"Hasil split bill", files:[tulis.uri], dialogTitle:"Bagikan hasil split bill"});
+}
+function qSiap(){
+  if(!Q.nama.length){ toast("Belum ada nama.", true); return false; }
+  const T = qTotal(); if(T.masalah.length){ toast("Lengkapi dulu: " + T.masalah[0], true); return false; }
+  return true;
+}
+async function qBagikanGambar(){
+  if(!qSiap()) return;
+  try{
+    const g = await qFileGambar();
+    if(isAplikasi()) return await bagikanDiAplikasi(g.url, g.file.name);
+    if(navigator.canShare && navigator.canShare({files:[g.file]})) return await navigator.share({files:[g.file], title:"Hasil split bill"});
+    unduh(g.url, g.file.name); toast("Browser ini tidak bisa membagikan gambar langsung, jadi gambar diunduh ✓");
+  }catch(e){ if(e && e.name!=="AbortError" && !/cancel/i.test(e.message||"")) toast("Gagal membagikan gambar: "+(e.message||e), true); }
+}
+async function qSimpanGambar(){
+  if(!qSiap()) return;
+  try{
+    const g = await qFileGambar();
+    if(isAplikasi()){ toast("Pilih tujuan penyimpanan, misalnya Galeri atau Drive."); return await bagikanDiAplikasi(g.url, g.file.name); }
+    unduh(g.url, g.file.name); toast("Gambar tersimpan ✓ Cek folder Download.");
+  }catch(e){ if(e && e.name!=="AbortError") toast("Gagal menyimpan gambar: "+(e.message||e), true); }
+}
+function unduh(url, nama){ const a=document.createElement("a"); a.href=url; a.download=nama; document.body.appendChild(a); a.click(); a.remove(); }
+
 function qTeks(){
   const T = qTotal();
   const totalSemua = Q.struk.reduce((s,x)=>s+(x.total||0),0);
