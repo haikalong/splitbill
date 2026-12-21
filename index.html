@@ -75,6 +75,10 @@
   .ai .foto{display:flex;gap:10px;align-items:center}
   .ai img{max-height:120px;max-width:45%;border-radius:10px;border:1px solid var(--line);display:none}
   .btn-purple{background:var(--purple);color:#fff}
+  .status{display:none;margin-top:10px;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;word-break:break-word}
+  .status.wait{display:block;background:#fff;color:var(--purple)}
+  .status.ok{display:block;background:var(--green-l);color:var(--green)}
+  .status.err{display:block;background:var(--red-l);color:var(--red)}
   .item{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:#fff}
   .item.kosong{border-color:#FFB74D;background:var(--orange-l)}
   .item .baris{display:grid;grid-template-columns:1fr 110px 32px;gap:6px}
@@ -175,6 +179,7 @@
       <label>Siapa makan apa? (opsional)</label>
       <textarea id="s-cat" rows="2" placeholder="Contoh: Alwan nasi goreng, Chris es teh, kerupuk bagi rata"></textarea>
       <button class="btn btn-purple submit" id="s-baca" onclick="bacaStruk()" style="margin-top:10px">✨ Baca struk</button>
+      <div class="status" id="s-status"></div>
       <div class="small" style="margin-top:8px">Hasil bacaan AI masuk ke formulir di bawah dan tetap bisa dicek serta diubah sebelum disimpan.</div>
     </section>
     <section>
@@ -275,6 +280,7 @@
           <div class="foto"><button class="btn btn-ghost btn-s" style="border-color:var(--purple);color:var(--purple)" onclick="$('q-file').click()">📷 Foto / pilih struk</button><img id="q-prev" alt="Foto struk"></div>
           <textarea id="q-cat" rows="2" style="margin-top:8px" placeholder="Opsional: siapa makan apa, misalnya Budi soto, Sari es jeruk"></textarea>
           <button class="btn btn-purple" id="q-baca" style="width:100%;margin-top:8px" onclick="qBacaStruk()">✨ Baca struk</button>
+          <div class="status" id="q-status"></div>
         </div>
         <label>Menu</label>
         <div id="q-items"></div>
@@ -337,7 +343,7 @@ const hariIni = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getT
 const fmtTgl = s => { if(!s) return ""; const [y,m,d] = s.split("-"); return `${d}/${m}/${y}`; };
 const isSaldoAwal = t => /^saldo awal/i.test(t.tempat||"");
 
-function toast(msg, err){ const t=$("toast"); t.textContent=msg; t.className="toast"+(err?" err":""); t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none", 3500); }
+function toast(msg, err){ const t=$("toast"); t.textContent=msg; t.className="toast"+(err?" err":""); t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none", err?8000:3500); }
 
 function buka(p){
   document.querySelectorAll(".page").forEach(e=>e.classList.toggle("on", e.id==="p-"+p));
@@ -558,19 +564,29 @@ let pinResolve = null;
 function mintaPin(){ return new Promise(res=>{ pinResolve=res; $("pinInput").value=""; $("pinModal").style.display="flex"; setTimeout(()=>$("pinInput").focus(),50); }); }
 function tutupPin(v){ $("pinModal").style.display="none"; if(pinResolve){ pinResolve(v); pinResolve=null; } }
 
-async function panggil(aksi, data, tombol, teksTunggu){
+function status(id, kelas, teks){ const e=$(id); if(!e) return; e.className="status "+(kelas||""); e.textContent=teks||""; }
+async function panggil(aksi, data, tombol, teksTunggu, statusId){
   if(!API_URL){ toast("Mode contoh: data tidak disimpan. Isi API_URL dulu.", true); return null; }
   let pin = localStorage.getItem("patunganPin");
   if(!pin){ pin = await mintaPin(); if(!pin) return null; }
   tombol.disabled = true; const teks = tombol.textContent; tombol.textContent = teksTunggu || "Menyimpan…";
+  const mulai = Date.now(), ctl = new AbortController(), batas = setTimeout(()=>ctl.abort(), 120000);
+  let jam = null;
+  if(statusId){ status(statusId,"wait","Mengirim foto…"); jam = setInterval(()=>status(statusId,"wait",`Menunggu jawaban AI… ${Math.round((Date.now()-mulai)/1000)} detik`), 1000); }
   try{
-    const r = await fetch(API_URL, {method:"POST", body: JSON.stringify({aksi, pin, data})});
-    const j = await r.json();
+    const r = await fetch(API_URL, {method:"POST", body: JSON.stringify({aksi, pin, data}), signal: ctl.signal});
+    const teksR = await r.text();
+    let j; try{ j = JSON.parse(teksR); }catch(x){ throw new Error("Jawaban server tidak terbaca. Pastikan skrip sudah di-deploy versi terbaru."); }
     if(!j.ok){ if(/PIN salah/i.test(j.error)) localStorage.removeItem("patunganPin"); throw new Error(j.error); }
     localStorage.setItem("patunganPin", pin);
+    if(statusId) status(statusId,"ok",`Selesai dalam ${Math.round((Date.now()-mulai)/1000)} detik.`);
     return j;
-  }catch(e){ toast(e.message, true); return null; }
-  finally{ tombol.disabled = false; tombol.textContent = teks; }
+  }catch(e){
+    const m = e.name==="AbortError" ? "Tidak ada jawaban setelah 2 menit. Coba lagi atau pakai foto yang lebih kecil." : (e.message || String(e));
+    if(statusId) status(statusId,"err","Gagal: "+m); else toast(m, true);
+    return null;
+  }
+  finally{ clearTimeout(batas); if(jam) clearInterval(jam); tombol.disabled = false; tombol.textContent = teks; }
 }
 async function kirim(aksi, data, tombol){
   const j = await panggil(aksi, data, tombol);
@@ -597,10 +613,11 @@ function pilihFoto(inp){
 }
 async function bacaStruk(){
   if(!fotoB64) return toast("Pilih atau foto struk dulu.", true);
-  const j = await panggil("bacaStruk", {gambar: fotoB64, mime:"image/jpeg", catatan: $("s-cat").value.trim()}, $("s-baca"), "✨ Membaca struk…");
+  const j = await panggil("bacaStruk", {gambar: fotoB64, mime:"image/jpeg", catatan: $("s-cat").value.trim()}, $("s-baca"), "✨ Membaca struk…", "s-status");
   if(!j) return;
   const st = j.struk || {};
-  if(st.terbaca === false || !(st.items||[]).length){ return toast("Struk tidak terbaca" + (st.catatan_ai ? ": " + st.catatan_ai : ". Coba foto lebih jelas."), true); }
+  if(st.terbaca === false || !(st.items||[]).length){ return status("s-status","err","Struk tidak terbaca" + (st.catatan_ai ? ": " + st.catatan_ai : ". Coba foto lebih jelas.")); }
+  status("s-status","ok",`Terbaca ${st.items.length} menu ✓ Cek di bawah dan pilih siapa yang makan.`);
   if(st.tempat) $("m-tmp").value = st.tempat;
   if(st.total > 0) $("m-tot").value = st.total;
   if(/^\d{4}-\d{2}-\d{2}$/.test(st.tanggal||"") && st.tanggal <= hariIni()) $("m-tgl").value = st.tanggal;
@@ -781,10 +798,11 @@ function qPilihFoto(inp){ const f=inp.files&&inp.files[0]; if(!f) return; kompre
 async function qBacaStruk(){
   if(!qFoto) return toast("Pilih atau foto struk dulu.", true);
   if(!Q.nama.length) return toast("Tambahkan nama dulu supaya AI bisa mencocokkan.", true);
-  const j = await panggil("bacaStruk", {gambar:qFoto, mime:"image/jpeg", catatan:$("q-cat").value.trim(), nama:Q.nama}, $("q-baca"), "✨ Membaca struk…");
+  const j = await panggil("bacaStruk", {gambar:qFoto, mime:"image/jpeg", catatan:$("q-cat").value.trim(), nama:Q.nama}, $("q-baca"), "✨ Membaca struk…", "q-status");
   if(!j) return;
   const st = j.struk||{};
-  if(st.terbaca===false || !(st.items||[]).length) return toast("Struk tidak terbaca"+(st.catatan_ai?": "+st.catatan_ai:". Coba foto lebih jelas."), true);
+  if(st.terbaca===false || !(st.items||[]).length) return status("q-status","err","Struk tidak terbaca"+(st.catatan_ai?": "+st.catatan_ai:". Coba foto lebih jelas."));
+  status("q-status","ok",`Terbaca ${st.items.length} menu ✓ Cek dan pilih siapa yang makan.`);
   if(st.tempat && !Q.ket) Q.ket = st.tempat;
   if(st.total>0) Q.total = st.total;
   Q.items = st.items.map(it=>({menu: it.qty>1?`${it.menu} x${it.qty}`:it.menu, harga:it.harga, untuk:(it.untuk||[]).filter(n=>Q.nama.includes(n))}));

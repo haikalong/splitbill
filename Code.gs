@@ -307,3 +307,21 @@ function cekIzin() {
   var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/', { muteHttpExceptions: true });
   Logger.log('Izin akses luar aktif. Kode jawaban: ' + res.getResponseCode());
 }
+
+/* Jalankan dari editor (pilih tesGemini, lalu Run) untuk mengecek kunci, model, dan lama jawaban Gemini. Lihat hasilnya di Execution log. */
+function tesGemini() {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('GEMINI_API_KEY');
+  if (!key) { Logger.log('GEMINI_API_KEY belum diisi di Script Properties.'); return; }
+  var model = props.getProperty('GEMINI_MODEL') || 'gemini-flash-latest';
+  var mulai = Date.now();
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({ contents: [{ parts: [{ text: 'Balas dengan satu kata: siap' }] }] })
+  });
+  Logger.log('Model: ' + model);
+  Logger.log('Kode jawaban: ' + res.getResponseCode() + ' (200 berarti berhasil)');
+  Logger.log('Lama: ' + Math.round((Date.now() - mulai) / 1000) + ' detik');
+  Logger.log('Isi: ' + res.getContentText().slice(0, 400));
+}
