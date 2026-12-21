@@ -1,0 +1,17 @@
+{
+  "name": "splitbill-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplikasi Android Splitbill, dibangun dengan Capacitor dari index.html di root repo.",
+  "scripts": {
+    "siapkan-web": "rm -rf www && mkdir -p www && cp ../index.html ../manifest.webmanifest www/ && cp -r ../icons www/"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}
