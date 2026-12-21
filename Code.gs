@@ -301,3 +301,9 @@ function angka_(v) {
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
+
+/* Jalankan sekali dari editor (pilih cekIzin, lalu Run) untuk memberi izin skrip menghubungi Gemini. */
+function cekIzin() {
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/', { muteHttpExceptions: true });
+  Logger.log('Izin akses luar aktif. Kode jawaban: ' + res.getResponseCode());
+}
