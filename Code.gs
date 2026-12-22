@@ -52,13 +52,17 @@ function bacaSemua_() {
     .map(function (r) { return String(r[0]).trim(); })
     .filter(String);
 
-  var transaksi = isi_(ss.getSheetByName('Transaksi'), 7)
+  var transaksi = isi_(ss.getSheetByName('Transaksi'), 16)
     .map(function (r, i) {
-      return {
+      var t = {
         baris: i + 2, id: String(r[0]).trim() || idTransaksi_(i + 2), tanggal: tgl_(r[1]), tempat: String(r[2]),
         pembayar: String(r[3]).trim(), total: angka_(r[4]),
         cara: String(r[5]).trim(), peserta: String(r[6])
       };
+      // Kolom M-P: servis, satuan servis, pajak, satuan pajak (khusus Per menu, boleh kosong)
+      if (String(r[12]).trim() !== '') { t.servis = angka_(r[12]); t.servisUnit = String(r[13]).trim() === 'rp' ? 'rp' : '%'; }
+      if (String(r[14]).trim() !== '') { t.pajak = angka_(r[14]); t.pajakUnit = String(r[15]).trim() === 'rp' ? 'rp' : '%'; }
+      return t;
     })
     .filter(function (t) { return t.tempat.trim() !== ''; });
 
@@ -107,6 +111,9 @@ function tambahTransaksi_(d) {
 
   var row = barisKosong_(sh, 3); // kolom C (Tempat) menandai baris terisi
   sh.getRange(row, 2, 1, 6).setValues([[keTanggal_(d.tanggal), String(d.tempat), d.pembayar, Number(d.total), d.cara, peserta]]);
+  var isiBiaya = function (v) { return v === null || v === undefined || String(v).trim() === '' ? '' : Number(v); };
+  var sv = d.cara === 'Per menu' ? isiBiaya(d.servis) : '', pj = d.cara === 'Per menu' ? isiBiaya(d.pajak) : '';
+  sh.getRange(row, 13, 1, 4).setValues([[sv, sv === '' ? '' : (d.servisUnit === 'rp' ? 'rp' : '%'), pj, pj === '' ? '' : (d.pajakUnit === 'rp' ? 'rp' : '%')]]);
   var id = idTransaksi_(row);
 
   if (d.cara === 'Per menu') {
@@ -223,6 +230,7 @@ function hapusTransaksi_(d) {
   if (berubah) throw new Error('Data sudah berubah. Muat ulang halaman lalu coba lagi.');
   logHapus_('Makan bersama', [d.id, tgl_(v[1]), v[2], 'dibayar ' + v[3], v[4], v[5], v[6]].join(' | '));
   sh.getRange(row, 2, 1, 6).clearContent();
+  sh.getRange(row, 13, 1, 4).clearContent();
 
   var shm = ss.getSheetByName('Rincian Menu');
   var last = shm.getLastRow();
