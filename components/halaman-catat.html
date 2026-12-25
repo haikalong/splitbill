@@ -25,8 +25,9 @@
     <div class="seg"><button id="seg-rata" class="on" onclick="setCara('Rata')">Bagi rata</button><button id="seg-menu" onclick="setCara('Per menu')">Per menu</button></div>
 
     <div id="box-rata">
-      <label>Siapa saja yang ikut?</label>
-      <div class="chips" id="m-peserta"></div>
+      <div class="ikut-h"><label>Siapa saja yang ikut?</label><button type="button" class="link" onclick="pilihSemuaPeserta()">Pilih semua</button></div>
+      <div class="chips pilihan" id="m-peserta"></div>
+      <div class="small mt-8" id="m-jml">Belum ada yang dipilih. Ketuk nama yang ikut.</div>
     </div>
 
     <div class="sembunyi" id="box-menu">

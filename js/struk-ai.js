@@ -42,7 +42,7 @@ function renderStruk(){
       <div class="baris"><input value="${esc(it.menu)}" placeholder="Menu" oninput="itemsStruk[${i}].menu=this.value">
       <input type="number" inputmode="numeric" value="${it.harga}" oninput="itemsStruk[${i}].harga=Number(this.value);preview()">
       <button class="x" onclick="itemsStruk.splice(${i},1);renderStruk()">×</button></div>
-      <div class="chips">${D.anggota.map(n=>`<span class="chip ${it.untuk.includes(n)?"on":""}" onclick="toggleUntuk(${i},${jsArg(n)})">${esc(n)}</span>`).join("")}
+      <div class="chips pilihan">${D.anggota.map(n=>`<span class="chip ${it.untuk.includes(n)?"on":""}" onclick="toggleUntuk(${i},${jsArg(n)})">${esc(n)}</span>`).join("")}
       <span class="chip semua ${semua?"on":""}" onclick="semuaUntuk(${i})">Bagi semua</span></div>
       ${it.untuk.length>1?`<div class="small mt-4">Dibagi ${it.untuk.length} orang, masing-masing ${rp((Number(it.harga)||0)/it.untuk.length)} sebelum pajak/servis.</div>`:""}
       ${it.untuk.length?"":`<div class="hint">Pilih siapa yang makan menu ini.</div>`}

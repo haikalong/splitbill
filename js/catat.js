@@ -46,6 +46,7 @@ function preview(){
   let html = "";
   if(cara==="Rata"){
     const p = [...document.querySelectorAll("#m-peserta .chip.on")].map(e=>e.dataset.n);
+    $("m-jml").textContent = p.length ? `${p.length} dari ${D.anggota.length} orang ikut` : "Belum ada yang dipilih. Ketuk nama yang ikut.";
     if(!p.length) html = `<span class="warn">Pilih minimal satu peserta.</span>`;
     else { const s = tot/p.length; html = p.map(n=>`<div><span>${esc(n)}${n===byr?" (yang bayar)":""}</span><b>${rp(s)}</b></div>`).join(""); }
   } else {
@@ -85,7 +86,11 @@ async function kirimMakan(){
     if(!data.menu.length) return toast("Isi menu dan harga.", true);
   }
   if(await kirim("transaksi", data, $("m-kirim"))){
-    toast("Tersimpan ✓"); totalSebelum=null; $("m-tmp").value=""; $("m-tot").value=""; $("m-servis").value=""; $("m-pajak").value=""; $("menu-rows").innerHTML=""; tambahBarisMenu(); tambahBarisMenu();
+    toast("Tersimpan ✓"); document.querySelectorAll("#m-peserta .chip.on").forEach(e=>e.classList.remove("on")); totalSebelum=null; $("m-tmp").value=""; $("m-tot").value=""; $("m-servis").value=""; $("m-pajak").value=""; $("menu-rows").innerHTML=""; tambahBarisMenu(); tambahBarisMenu();
     tutupStruk(); $("s-cat").value=""; $("s-prev").style.display="none"; $("s-file").value=""; fotoB64=null; buka("ringkasan");
   }
+}
+function pilihSemuaPeserta(){
+  const c = [...document.querySelectorAll("#m-peserta .chip")], semua = c.length && c.every(e=>e.classList.contains("on"));
+  c.forEach(e=>e.classList.toggle("on", !semua)); preview();
 }

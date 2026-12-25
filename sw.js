@@ -1,6 +1,6 @@
 // Service worker Splitbill: menyimpan tampilan aplikasi agar cepat terbuka.
 // Data (Google Apps Script) tidak pernah disimpan di sini; selalu diambil langsung.
-const CACHE = "splitbill-v2";
+const CACHE = "splitbill-v3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
   "./css/style.css",
   "./js/pemuat.js",

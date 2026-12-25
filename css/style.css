@@ -171,6 +171,14 @@ nav button.on{color:var(--teal);background:var(--teal-l)}
 .catatan-hasil{text-align:center;margin:-8px 0 12px}
 .sembunyi{display:none}
 
+/* ===== Pilihan nama: "+" belum dipilih, "✓" sudah dipilih ===== */
+.ikut-h{display:flex;justify-content:space-between;align-items:flex-end}
+.ikut-h .link{text-decoration:none;font-size:13px;padding:0 0 6px}
+.chips.pilihan .chip:not(.semua){background:#fff;border:1.5px dashed #B9CEC5;color:#6B8A80}
+.chips.pilihan .chip:not(.semua)::before{content:"+ ";font-weight:800}
+.chips.pilihan .chip.on:not(.semua){background:var(--teal);border:1.5px solid var(--teal);color:#fff}
+.chips.pilihan .chip.on:not(.semua)::before{content:"✓ "}
+
 /* ===== Jarak (paling akhir supaya menang) ===== */
 .rapat{margin:0}
 .mt-4{margin-top:4px} .mt-6{margin-top:6px} .mt-8{margin-top:8px} .mt-10{margin-top:10px} .mt-12{margin-top:12px}

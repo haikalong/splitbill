@@ -36,9 +36,8 @@ function render(){
   for(const id of ["m-byr","t-dari","t-ke"]){ const v=$(id).value; $(id).innerHTML=opsi; if(D.anggota.includes(v)) $(id).value=v; }
   if($("t-dari").value===$("t-ke").value && D.anggota.length>1) $("t-ke").selectedIndex = 1;
   const pilih = new Set([...document.querySelectorAll("#m-peserta .chip.on")].map(e=>e.dataset.n));
-  const pertama = !$("m-peserta").dataset.init;
-  $("m-peserta").innerHTML = D.anggota.map(n=>`<span class="chip ${pertama||pilih.has(n)?"on":""}" data-n="${esc(n)}" onclick="this.classList.toggle('on');preview()">${esc(n)}</span>`).join("");
-  $("m-peserta").dataset.init = "1";
+  // Tidak ada yang otomatis ikut: pengguna memilih sendiri. Pilihan yang sudah dibuat dipertahankan.
+  $("m-peserta").innerHTML = D.anggota.map(n=>`<span class="chip ${pilih.has(n)?"on":""}" data-n="${esc(n)}" onclick="this.classList.toggle('on');preview()">${esc(n)}</span>`).join("");
   if(!$("menu-rows").children.length) { tambahBarisMenu(); tambahBarisMenu(); }
   else document.querySelectorAll("#menu-rows select").forEach(s=>{ const v=s.value; s.innerHTML=opsi; if(D.anggota.includes(v)) s.value=v; });
 
