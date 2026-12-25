@@ -2,26 +2,28 @@
  * Patungan Makan Bareng - penghubung Google Sheet dengan website.
  * Pasang lewat Extensions > Apps Script di Google Sheet "Patungan Makan Bareng".
  *
- * GET  -> mengirim data (anggota, transaksi, rincian menu, transfer) ke website.
- * POST -> menambah data dari website. Wajib menyertakan PIN grup yang benar.
+ * GET  -> tidak mengirim data apa pun.
+ * POST -> membaca (aksi "baca") dan menambah atau menghapus data. Semuanya wajib menyertakan PIN grup.
  *
- * PIN disimpan di Project Settings > Script Properties dengan nama PIN.
+ * PIN disimpan di Project Settings > Script Properties dengan nama PIN (sebaiknya minimal 6 angka).
+ * Setelah 10 kali PIN salah, semua permintaan ditolak selama 15 menit.
  */
 
 var TZ = 'Asia/Jakarta';
+var BATAS_SALAH = 10, DETIK_KUNCI = 15 * 60;
 
 function doGet() {
-  return json_(bacaSemua_());
+  return json_({ ok: false, error: 'PIN dibutuhkan.' });
 }
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     var body = JSON.parse(e.postData.contents || '{}');
-    var pin = PropertiesService.getScriptProperties().getProperty('PIN');
-    if (!pin) return json_({ ok: false, error: 'PIN belum diatur di Script Properties.' });
-    if (String(body.pin || '') !== String(pin)) return json_({ ok: false, error: 'PIN salah.' });
+    var tolak = periksaPin_(body.pin);
+    if (tolak) return json_({ ok: false, error: tolak });
 
+    if (body.aksi === 'baca') return json_(bacaSemua_());
     if (body.aksi === 'bacaStruk') return json_(bacaStruk_(body.data)); // tidak mengubah Sheet, tanpa antrean
 
     lock.waitLock(20000);
@@ -41,6 +43,26 @@ function doPost(e) {
     return json_({ ok: false, error: String(err && err.message || err) });
   } finally {
     try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+/* ---------- PIN ---------- */
+
+// Mengembalikan pesan penolakan, atau '' kalau PIN benar. Diantrekan supaya percobaan serentak tetap terhitung.
+function periksaPin_(masukan) {
+  var pin = PropertiesService.getScriptProperties().getProperty('PIN');
+  if (!pin) return 'PIN belum diatur di Script Properties.';
+  var antre = LockService.getScriptLock();
+  antre.waitLock(20000);
+  try {
+    var cache = CacheService.getScriptCache();
+    var salah = Number(cache.get('pinSalah')) || 0;
+    if (salah >= BATAS_SALAH) return 'Terlalu banyak percobaan PIN. Coba lagi 15 menit lagi.';
+    if (String(masukan || '') === String(pin)) return '';
+    cache.put('pinSalah', String(salah + 1), DETIK_KUNCI);
+    return 'PIN salah.';
+  } finally {
+    antre.releaseLock();
   }
 }
 
@@ -110,7 +132,7 @@ function tambahTransaksi_(d) {
   }
 
   var row = barisKosong_(sh, 3); // kolom C (Tempat) menandai baris terisi
-  sh.getRange(row, 2, 1, 6).setValues([[keTanggal_(d.tanggal), String(d.tempat), d.pembayar, Number(d.total), d.cara, peserta]]);
+  sh.getRange(row, 2, 1, 6).setValues([[keTanggal_(d.tanggal), teks_(d.tempat), teks_(d.pembayar), Number(d.total), d.cara, teks_(peserta)]]);
   var isiBiaya = function (v) { return v === null || v === undefined || String(v).trim() === '' ? '' : Number(v); };
   var sv = d.cara === 'Per menu' ? isiBiaya(d.servis) : '', pj = d.cara === 'Per menu' ? isiBiaya(d.pajak) : '';
   sh.getRange(row, 13, 1, 4).setValues([[sv, sv === '' ? '' : (d.servisUnit === 'rp' ? 'rp' : '%'), pj, pj === '' ? '' : (d.pajakUnit === 'rp' ? 'rp' : '%')]]);
@@ -119,7 +141,7 @@ function tambahTransaksi_(d) {
   if (d.cara === 'Per menu') {
     var shm = ss.getSheetByName('Rincian Menu');
     var r2 = barisKosong_(shm, 1);
-    var vals = d.menu.map(function (m) { return [id, m.nama, String(m.menu || ''), Number(m.harga)]; });
+    var vals = d.menu.map(function (m) { return [id, teks_(m.nama), teks_(m.menu || ''), Number(m.harga)]; });
     shm.getRange(r2, 1, vals.length, 4).setValues(vals);
   }
   return { ok: true, id: id };
@@ -133,7 +155,7 @@ function tambahTransfer_(d) {
   if (d.dari === d.ke) throw new Error('Pengirim dan penerima tidak boleh sama.');
   if (!(Number(d.jumlah) > 0)) throw new Error('Jumlah harus lebih dari 0.');
   var row = barisKosong_(sh, 2);
-  sh.getRange(row, 1, 1, 5).setValues([[keTanggal_(d.tanggal), d.dari, d.ke, Number(d.jumlah), String(d.catatan || 'Dicatat lewat website')]]);
+  sh.getRange(row, 1, 1, 5).setValues([[keTanggal_(d.tanggal), teks_(d.dari), teks_(d.ke), Number(d.jumlah), teks_(d.catatan || 'Dicatat lewat website')]]);
   return { ok: true };
 }
 
@@ -144,7 +166,7 @@ function tambahAnggota_(d) {
   var anggota = daftarAnggota_();
   if (anggota.some(function (a) { return a.toLowerCase() === nama.toLowerCase(); })) throw new Error('Nama sudah ada.');
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Anggota');
-  sh.getRange(barisKosong_(sh, 1), 1).setValue(nama);
+  sh.getRange(barisKosong_(sh, 1), 1).setValue(teks_(nama));
   return { ok: true };
 }
 
@@ -267,10 +289,16 @@ function logHapus_(jenis, isi) {
     sh.getRange(1, 1, 1, 3).setValues([['Waktu dihapus', 'Jenis', 'Isi data yang dihapus']]).setFontWeight('bold');
     sh.setFrozenRows(1);
   }
-  sh.appendRow([Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'), jenis, isi]);
+  sh.appendRow([Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'), jenis, teks_(isi)]);
 }
 
 /* ---------- Bantuan ---------- */
+
+// Tanda petik di depan membuat Sheet menyimpan isian sebagai teks biasa; petiknya tidak ikut terbaca.
+function teks_(v) {
+  var s = String(v);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+}
 
 function daftarAnggota_() {
   return isi_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Anggota'), 1)

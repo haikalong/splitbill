@@ -380,7 +380,7 @@
 <div class="modal" id="pinModal">
   <div class="box">
     <h3>Masukkan PIN grup</h3>
-    <p>PIN dibutuhkan untuk menyimpan. Cukup sekali di HP ini.</p>
+    <p>PIN dibutuhkan untuk membuka dan menyimpan data. Cukup sekali di HP ini.</p>
     <input id="pinInput" type="password" inputmode="numeric" style="margin-top:12px" placeholder="PIN">
     <div class="row2" style="margin-top:12px">
       <button class="btn btn-ghost" onclick="tutupPin(null)">Batal</button>
@@ -429,9 +429,17 @@ async function muat(){
   try{
     if(!API_URL){ $("demo").style.display="block"; D = JSON.parse(JSON.stringify(CONTOH)); }
     else {
-      const r = await fetch(API_URL + "?t=" + Date.now());
+      let pin = localStorage.getItem("patunganPin");
+      if(!pin) pin = await mintaPin();
+      if(!pin) return terkunci();
+      const r = await fetch(API_URL, {method:"POST", body: JSON.stringify({aksi:"baca", pin})});
       const j = await r.json();
-      if(!j.ok) throw new Error(j.error||"Gagal memuat");
+      if(!j.ok){
+        if(/PIN salah/i.test(j.error)) localStorage.removeItem("patunganPin");
+        if(/PIN/i.test(j.error)){ toast(j.error, true); return terkunci(); }
+        throw new Error(j.error||"Gagal memuat");
+      }
+      localStorage.setItem("patunganPin", pin);
       D = j;
     }
     render();
@@ -440,6 +448,12 @@ async function muat(){
     $("sub").textContent = "Gagal memuat data";
     toast("Gagal memuat: " + e.message, true);
   }
+}
+
+// Tanpa PIN yang benar, data grup tidak ditampilkan. Split cepat tetap bisa dipakai.
+function terkunci(){
+  $("sub").textContent = "Data terkunci";
+  if(!D) $("utang").innerHTML = `<div class="small">Data grup terkunci. Ketuk "Muat ulang", lalu masukkan PIN grup.</div>`;
 }
 
 /* ---------- Perhitungan: utang per pasangan, dua arah saling dikurangi ---------- */
@@ -605,6 +619,7 @@ function bacaMenu(){
     return {nama:s.value, menu:m.value.trim(), harga:Number(h.value)};
   }).filter(x=>x.harga>0);
 }
+let totalSebelum = null; // total ketikan pengguna selama total dihitung dari servis/pajak
 function preview(){
   if(!D) return;
   // Servis/pajak diisi manual: total struk dihitung otomatis dan kolom total dikunci
@@ -612,8 +627,12 @@ function preview(){
   if(cara!=="Rata" && (persen($("m-servis").value)!==null || persen($("m-pajak").value)!==null)){
     const subAll = itemsStruk ? itemsStruk.reduce((t,it)=>t+(Number(it.harga)||0),0) : bacaMenu().reduce((t,r)=>t+r.harga,0);
     biaya = hitungBiaya(subAll, 0, opsiForm());
+    if(totalSebelum===null) totalSebelum = $("m-tot").value;
     $("m-tot").value = biaya.total || ""; $("m-tot").readOnly = true; $("m-tot").classList.add("auto");
-  } else { $("m-tot").readOnly = false; $("m-tot").classList.remove("auto"); }
+  } else {
+    if(totalSebelum!==null){ $("m-tot").value = totalSebelum; totalSebelum = null; }
+    $("m-tot").readOnly = false; $("m-tot").classList.remove("auto");
+  }
   const tot = Number($("m-tot").value)||0, byr = $("m-byr").value;
   let html = "";
   if(cara==="Rata"){
@@ -741,13 +760,14 @@ function pilihFoto(inp){
 }
 async function bacaStruk(){
   if(!fotoB64) return toast("Pilih atau foto struk dulu.", true);
+  if(!D) return toast('Buka data grup dulu: ketuk "Muat ulang".', true);
   const j = await panggil("bacaStruk", {gambar: fotoB64, mime:"image/jpeg", catatan: $("s-cat").value.trim()}, $("s-baca"), "✨ Membaca struk…", "s-status");
   if(!j) return;
   const st = j.struk || {};
   if(st.terbaca === false || !(st.items||[]).length){ return status("s-status","err","Struk tidak terbaca" + (st.catatan_ai ? ": " + st.catatan_ai : ". Coba foto lebih jelas.")); }
   status("s-status","ok",`Terbaca ${st.items.length} menu ✓ Cek di bawah dan pilih siapa yang makan.`);
   if(st.tempat) $("m-tmp").value = st.tempat;
-  if(st.total > 0) $("m-tot").value = st.total;
+  if(st.total > 0){ $("m-tot").value = st.total; totalSebelum = null; }
   if(/^\d{4}-\d{2}-\d{2}$/.test(st.tanggal||"") && st.tanggal <= hariIni()) $("m-tgl").value = st.tanggal;
   itemsStruk = st.items.map(it=>({menu: it.qty>1 ? `${it.menu} x${it.qty}` : it.menu, harga: it.harga, untuk: it.untuk||[]}));
   setCara("Per menu"); $("struk-box").style.display="block"; $("manual-box").style.display="none";
@@ -790,7 +810,7 @@ async function kirimMakan(){
     if(!data.menu.length) return toast("Isi menu dan harga.", true);
   }
   if(await kirim("transaksi", data, $("m-kirim"))){
-    toast("Tersimpan ✓"); $("m-tmp").value=""; $("m-tot").value=""; $("m-servis").value=""; $("m-pajak").value=""; $("menu-rows").innerHTML=""; tambahBarisMenu(); tambahBarisMenu();
+    toast("Tersimpan ✓"); totalSebelum=null; $("m-tmp").value=""; $("m-tot").value=""; $("m-servis").value=""; $("m-pajak").value=""; $("menu-rows").innerHTML=""; tambahBarisMenu(); tambahBarisMenu();
     tutupStruk(); $("s-cat").value=""; $("s-prev").style.display="none"; $("s-file").value=""; fotoB64=null; buka("ringkasan");
   }
 }
@@ -832,7 +852,7 @@ function qTambahNama(){
   v.split(",").map(x=>x.trim()).filter(Boolean).forEach(n=>{
     if(Q.nama.some(a=>a.toLowerCase()===n.toLowerCase())) return toast(`${n} sudah ada.`, true);
     Q.nama.push(n);
-    Q.struk.forEach(st=>{ if(!st.peserta.includes(n)) st.peserta.push(n); if(!st.pembayar) st.pembayar = n; });
+    Q.struk.forEach(st=>{ if(!st.peserta.includes(n)) st.peserta.push(n); if(!st.pembayar && Q.nama.length===1) st.pembayar = n; });
   });
   $("q-namabaru").value=""; qRender();
 }
@@ -843,7 +863,7 @@ function qHapusNama(i){
   Q.struk.forEach(st=>{
     st.peserta = st.peserta.filter(x=>x!==n);
     st.items.forEach(it=>it.untuk = it.untuk.filter(x=>x!==n));
-    if(st.pembayar===n) st.pembayar = Q.nama[0]||"";
+    if(st.pembayar===n) st.pembayar = ""; // harus dipilih ulang
   });
   qRender();
 }
@@ -869,8 +889,8 @@ function qTabs(){
 function qRender(){
   const st = S();
   $("q-nama").innerHTML = Q.nama.length ? Q.nama.map((n,i)=>`<span class="chip on" onclick="qHapusNama(${i})">${esc(n)}<span class="rm">×</span></span>`).join("") : `<span class="small">Belum ada nama. Tambahkan di bawah.</span>`;
+  qBiayaStruk(st);
   qTabs();
-  if(st.cara!=="Rata") qBiayaStruk(st);
   const qAuto = st.cara!=="Rata" && (persen(st.servis)!==null || persen(st.pajak)!==null);
   $("q-ket").value = st.ket; $("q-tot").value = st.total || ""; $("q-tot").readOnly = qAuto; $("q-tot").classList.toggle("auto", qAuto);
   $("q-servis").value = st.servis ?? ""; $("q-pajak").value = st.pajak ?? "";
@@ -897,12 +917,15 @@ function qRender(){
 function qBiayaStruk(st){
   const sub = st.items.reduce((a,it)=>a+(Number(it.harga)||0),0);
   if(st.cara!=="Rata" && (persen(st.servis)!==null || persen(st.pajak)!==null)){
-    const b = hitungBiaya(sub, 0, opsiStruk(st)); st.total = b.total; return {sub, b};
+    const b = hitungBiaya(sub, 0, opsiStruk(st));
+    if(st.totalSebelum===undefined) st.totalSebelum = st.total;
+    st.total = b.total; return {sub, b};
   }
+  if(st.totalSebelum!==undefined){ st.total = st.totalSebelum; delete st.totalSebelum; }
   return {sub, b: hitungBiaya(sub, st.total||0)};
 }
 function qBagianStruk(st){
-  if(st.cara!=="Rata") qBiayaStruk(st);
+  qBiayaStruk(st);
   const by = {}; Q.nama.forEach(n=>by[n]=0);
   let warn = "", info = "";
   if(!(st.total>0)) warn = "Isi total struk.";
@@ -950,7 +973,10 @@ function qHitung(){
   const st = S(), {by, warn, info} = qBagianStruk(st);
   qSimpan();
   if(st.cara!=="Rata" && (persen(st.servis)!==null || persen(st.pajak)!==null)){ $("q-tot").value = st.total || ""; $("q-tot").readOnly = true; $("q-tot").classList.add("auto"); qTabs(); }
-  else { $("q-tot").readOnly = false; $("q-tot").classList.remove("auto"); }
+  else {
+    $("q-tot").readOnly = false; $("q-tot").classList.remove("auto");
+    if((Number($("q-tot").value)||0) !== (st.total||0)){ $("q-tot").value = st.total || ""; qTabs(); }
+  }
   const isi = Q.nama.filter(n=>by[n]>0);
   let h = "";
   if(warn) h += `<div class="small" style="color:var(--orange);font-weight:700;margin-bottom:6px">${esc(warn)}</div>`;
@@ -1157,9 +1183,10 @@ async function qBagikan(){
   if(T.masalah.length) return toast("Lengkapi dulu: " + T.masalah[0], true);
   const t = qTeks();
   try{
+    if(isAplikasi()) return await window.Capacitor.Plugins.Share.share({title:"Hasil split bill", text:t, dialogTitle:"Bagikan hasil split bill"});
     if(navigator.share){ await navigator.share({text:t}); return; }
     await navigator.clipboard.writeText(t); toast("Hasil disalin ✓ Tinggal tempel.");
-  }catch(e){ if(e && e.name!=="AbortError"){ try{ await navigator.clipboard.writeText(t); toast("Hasil disalin ✓"); }catch(x){ toast("Tidak bisa membagikan dari browser ini.", true); } } }
+  }catch(e){ if(e && e.name!=="AbortError" && !/cancel/i.test(e.message||"")){ try{ await navigator.clipboard.writeText(t); toast("Hasil disalin ✓"); }catch(x){ toast("Tidak bisa membagikan dari browser ini.", true); } } }
 }
 function qBaru(){
   if((Q.nama.length || Q.struk.some(s=>s.total||s.items.length)) && !confirm("Mulai split baru? Semua nama dan struk akan dihapus dari HP ini.")) return;
@@ -1180,17 +1207,17 @@ function qPilihFoto(inp){ const f=inp.files&&inp.files[0]; if(!f) return; kompre
 async function qBacaStruk(){
   if(!qFoto) return toast("Pilih atau foto struk dulu.", true);
   if(!Q.nama.length) return toast("Tambahkan nama dulu supaya AI bisa mencocokkan.", true);
-  const idx = Q.aktif;
+  const tujuan = S();
   const j = await panggil("bacaStruk", {gambar:qFoto, mime:"image/jpeg", catatan:$("q-cat").value.trim(), nama:Q.nama}, $("q-baca"), "✨ Membaca struk…", "q-status");
   if(!j) return;
-  const st = j.struk||{}, tujuan = Q.struk[idx];
-  if(!tujuan) return;
+  const st = j.struk||{};
+  if(!Q.struk.includes(tujuan)) return toast("Struk itu sudah dihapus, hasil bacaan dibuang.", true);
   if(st.terbaca===false || !(st.items||[]).length) return status("q-status","err","Struk tidak terbaca"+(st.catatan_ai?": "+st.catatan_ai:". Coba foto lebih jelas."));
   status("q-status","ok",`Terbaca ${st.items.length} menu ✓ Cek dan pilih siapa yang makan.`);
   if(st.tempat && !tujuan.ket) tujuan.ket = st.tempat;
-  if(st.total>0) tujuan.total = st.total;
+  if(st.total>0){ tujuan.total = st.total; delete tujuan.totalSebelum; }
   tujuan.items = st.items.map(it=>({menu: it.qty>1?`${it.menu} x${it.qty}`:it.menu, harga:it.harga, untuk:(it.untuk||[]).filter(n=>Q.nama.includes(n))}));
-  tujuan.cara = "Per menu"; Q.aktif = idx; qRender();
+  tujuan.cara = "Per menu"; Q.aktif = Q.struk.indexOf(tujuan); qRender();
 }
 qRender();
 
