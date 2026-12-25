@@ -1,6 +1,6 @@
 # Splitbill untuk Android
 
-Folder ini membungkus website Splitbill (`index.html` di root repo) menjadi aplikasi Android dengan [Capacitor](https://capacitorjs.com/).
+Folder ini membungkus website Splitbill (`index.html`, `css/`, `js/`, dan `components/` di root repo) menjadi aplikasi Android dengan [Capacitor](https://capacitorjs.com/).
 
 ## Cara kerjanya
 

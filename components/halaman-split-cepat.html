@@ -1,0 +1,61 @@
+<!-- SPLIT CEPAT -->
+<div class="page" id="p-cepat">
+  <section>
+    <h2><span class="dot dot-biru"></span>Split cepat</h2>
+    <div class="note">Untuk jalan dengan orang di luar grup. Tidak tersimpan ke riwayat dan tidak memengaruhi utang grup.</div>
+    <label>Siapa saja?</label>
+    <div class="chips" id="q-nama"></div>
+    <div class="addm"><input id="q-namabaru" placeholder="Ketik nama, lalu Tambah" onkeydown="if(event.key==='Enter')qTambahNama()"><button class="btn btn-teal" onclick="qTambahNama()">Tambah</button></div>
+  </section>
+
+  <section>
+    <h2><span class="dot dot-oranye"></span>Struk</h2>
+    <div class="chips" id="q-tabs"></div>
+    <div class="sbox">
+      <div class="shead"><b id="q-judul">Struk 1</b><button class="del" onclick="qHapusStruk()">🗑 Hapus struk ini</button></div>
+      <label>Tempat / keterangan</label>
+      <input id="q-ket" placeholder="Contoh: Makan siang di Warung A" oninput="S().ket=this.value;qTabs();qHitung()">
+      <div class="row2">
+        <div><label>Total struk (Rp)</label><input id="q-tot" type="number" inputmode="numeric" placeholder="0" oninput="S().total=Number(this.value)||0;qTabs();qHitung()"></div>
+        <div><label>Dibayar oleh</label><select id="q-byr" onchange="S().pembayar=this.value;qTabs();qHitung()"></select></div>
+      </div>
+      <label>Cara bagi</label>
+      <div class="seg"><button id="q-seg-rata" onclick="qCara('Rata')">Bagi rata</button><button id="q-seg-menu" onclick="qCara('Per menu')">Per menu</button></div>
+      <div id="q-box-rata">
+        <label>Siapa yang ikut?</label>
+        <div class="chips" id="q-peserta"></div>
+      </div>
+      <div class="sembunyi" id="q-box-menu">
+        <div class="ai ai-kotak">
+          <div class="ai-judul">📷 Isi dari foto struk</div>
+          <input class="sembunyi" type="file" id="q-file" accept="image/*" onchange="qPilihFoto(this)">
+          <div class="foto"><button class="btn btn-ghost btn-s btn-garis-ungu" onclick="$('q-file').click()">📷 Foto / pilih struk</button><img id="q-prev" alt="Foto struk"></div>
+          <textarea class="mt-8" id="q-cat" rows="2" placeholder="Opsional: siapa makan apa, misalnya Budi soto, Sari es jeruk"></textarea>
+          <button class="btn btn-purple btn-penuh mt-8" id="q-baca" onclick="qBacaStruk()">✨ Baca struk</button>
+          <div class="status" id="q-status"></div>
+        </div>
+        <label>Menu</label>
+        <div id="q-items"></div>
+        <button class="btn btn-ghost btn-s" onclick="S().items.push({menu:'',harga:0,untuk:[]});qRender()">+ Tambah menu</button>
+        <div class="row2">
+          <div><label>Servis</label><div class="ig"><input id="q-servis" type="number" inputmode="decimal" min="0" step="any" placeholder="Otomatis" oninput="S().servis=this.value;qHitung()"><select id="q-servis-u" onchange="S().servisUnit=this.value;qHitung()"><option value="%">%</option><option value="rp">Rp</option></select></div></div>
+          <div><label>Pajak</label><div class="ig"><input id="q-pajak" type="number" inputmode="decimal" min="0" step="any" placeholder="Otomatis" oninput="S().pajak=this.value;qHitung()"><select id="q-pajak-u" onchange="S().pajakUnit=this.value;qHitung()"><option value="%">%</option><option value="rp">Rp</option></select></div></div>
+        </div>
+        <div class="small mt-6">Isi dalam persen (%) atau nominal (Rp). Kosongkan untuk dihitung otomatis dari total struk.</div>
+      </div>
+      <div class="hasil mt-12" id="q-hasil-struk"></div>
+    </div>
+    <button class="btn btn-ghost btn-penuh mt-12" onclick="qTambahStruk()">＋ Tambah struk lain</button>
+  </section>
+
+  <section>
+    <h2><span class="dot dot-merah"></span>Total akhir</h2>
+    <div class="hasil" id="q-hasil"></div>
+    <button class="btn btn-teal submit" onclick="qBagikanGambar()">🖼 Bagikan sebagai gambar</button>
+    <div class="row2 mt-10">
+      <button class="btn btn-ghost" onclick="qSimpanGambar()">⬇ Simpan gambar</button>
+      <button class="btn btn-ghost" onclick="qBagikan()">📤 Bagikan teks</button>
+    </div>
+    <button class="link link-tengah mt-10" onclick="qBaru()">Mulai split baru</button>
+  </section>
+</div>

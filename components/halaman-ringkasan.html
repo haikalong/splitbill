@@ -1,0 +1,27 @@
+<!-- RINGKASAN -->
+<div class="page on" id="p-ringkasan">
+  <div class="kpis">
+    <div class="kpi k1"><div class="l">Utang belum beres</div><div class="v" id="k1">-</div></div>
+    <div class="kpi k2"><div class="l">Pasangan berutang</div><div class="v" id="k2">-</div></div>
+    <div class="kpi k3"><div class="l">Pengeluaran tercatat</div><div class="v" id="k3">-</div></div>
+    <div class="kpi k4"><div class="l">Total belanja</div><div class="v" id="k4">-</div></div>
+  </div>
+
+  <section>
+    <h2><span class="dot dot-merah"></span>Siapa berutang ke siapa</h2>
+    <div id="utang"><div class="loading">Memuat…</div></div>
+    <details class="mt-8"><summary class="small bisa-diklik">Lihat pasangan yang sudah beres</summary><div class="ok-list" id="beres"></div></details>
+  </section>
+
+  <section>
+    <h2><span class="dot dot-biru"></span>Rekap per orang</h2>
+    <div id="orang"></div>
+    <p class="small rapat mt-10"><span class="teks-merah tebal">Merah</span> = harus bayar, <span class="teks-hijau tebal">hijau</span> = akan menerima.</p>
+  </section>
+
+  <section>
+    <h2><span class="dot dot-hijau"></span>Anggota</h2>
+    <div class="chips" id="anggota"></div>
+    <div class="addm"><input id="namaBaru" placeholder="Nama teman baru"><button class="btn btn-teal" onclick="tambahAnggota()">Tambah</button></div>
+  </section>
+</div>

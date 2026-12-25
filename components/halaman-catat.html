@@ -1,0 +1,55 @@
+<!-- TAMBAH MAKAN -->
+<div class="page" id="p-makan">
+  <section class="ai">
+    <h2>📷 Isi otomatis dari foto struk</h2>
+    <input class="sembunyi" type="file" id="s-file" accept="image/*" onchange="pilihFoto(this)">
+    <div class="foto">
+      <button class="btn btn-ghost btn-garis-ungu" onclick="$('s-file').click()">📷 Foto / pilih struk</button>
+      <img id="s-prev" alt="Foto struk">
+    </div>
+    <label>Siapa makan apa? (opsional)</label>
+    <textarea id="s-cat" rows="2" placeholder="Contoh: Alwan nasi goreng, Chris es teh, kerupuk bagi rata"></textarea>
+    <button class="btn btn-purple submit mt-10" id="s-baca" onclick="bacaStruk()">✨ Baca struk</button>
+    <div class="status" id="s-status"></div>
+    <div class="small mt-8">Hasil bacaan AI masuk ke formulir di bawah dan tetap bisa dicek serta diubah sebelum disimpan.</div>
+  </section>
+  <section>
+    <h2><span class="dot dot-oranye"></span>Catat makan / jajan</h2>
+    <div class="row2">
+      <div><label>Tanggal</label><input type="date" id="m-tgl"></div>
+      <div><label>Dibayar oleh</label><select id="m-byr"></select></div>
+    </div>
+    <label>Tempat / keterangan</label><input id="m-tmp" placeholder="Contoh: Ayam geprek">
+    <label>Total di struk (Rp)</label><input id="m-tot" type="number" inputmode="numeric" placeholder="55000">
+    <label>Cara bagi</label>
+    <div class="seg"><button id="seg-rata" class="on" onclick="setCara('Rata')">Bagi rata</button><button id="seg-menu" onclick="setCara('Per menu')">Per menu</button></div>
+
+    <div id="box-rata">
+      <label>Siapa saja yang ikut?</label>
+      <div class="chips" id="m-peserta"></div>
+    </div>
+
+    <div class="sembunyi" id="box-menu">
+      <label>Menu yang dipesan</label>
+      <div class="sembunyi" id="struk-box">
+        <div class="small mb-6">Hasil baca struk. Ketuk nama untuk tiap menu; pilih beberapa nama kalau dibagi.</div>
+        <div id="struk-items"></div>
+        <button class="btn btn-ghost btn-s" onclick="tambahItemStruk()">+ Tambah menu</button>
+        <button class="link" onclick="tutupStruk()">Isi manual saja</button>
+      </div>
+      <div id="manual-box">
+        <div class="small mb-6">Nama · Menu · Harga sebelum pajak dan servis.</div>
+        <div id="menu-rows"></div>
+        <button class="btn btn-ghost btn-s" onclick="tambahBarisMenu()">+ Tambah menu</button>
+      </div>
+      <div class="row2">
+        <div><label>Servis</label><div class="ig"><input id="m-servis" type="number" inputmode="decimal" min="0" step="any" placeholder="Otomatis" oninput="preview()"><select id="m-servis-u" onchange="preview()"><option value="%">%</option><option value="rp">Rp</option></select></div></div>
+        <div><label>Pajak</label><div class="ig"><input id="m-pajak" type="number" inputmode="decimal" min="0" step="any" placeholder="Otomatis" oninput="preview()"><select id="m-pajak-u" onchange="preview()"><option value="%">%</option><option value="rp">Rp</option></select></div></div>
+      </div>
+      <div class="small mt-6">Isi dalam persen (%) atau nominal (Rp). Kosongkan keduanya untuk dihitung otomatis dari total struk; kalau diisi, total struk dihitung dari harga menu + servis + pajak.</div>
+    </div>
+
+    <div class="preview" id="m-prev"></div>
+    <button class="btn btn-teal submit" id="m-kirim" onclick="kirimMakan()">Simpan</button>
+  </section>
+</div>

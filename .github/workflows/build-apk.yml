@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "css/**"
+      - "js/**"
+      - "components/**"
       - "icons/**"
       - "android-app/**"
       - ".github/workflows/build-apk.yml"

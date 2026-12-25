@@ -1,0 +1,11 @@
+<div class="modal" id="pinModal">
+  <div class="box">
+    <h3>Masukkan PIN grup</h3>
+    <p>PIN dibutuhkan untuk membuka dan menyimpan data. Cukup sekali di HP ini.</p>
+    <input class="mt-12" id="pinInput" type="password" inputmode="numeric" placeholder="PIN">
+    <div class="row2 mt-12">
+      <button class="btn btn-ghost" onclick="tutupPin(null)">Batal</button>
+      <button class="btn btn-teal" onclick="tutupPin(document.getElementById('pinInput').value)">Lanjut</button>
+    </div>
+  </div>
+</div>

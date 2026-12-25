@@ -1,0 +1,17 @@
+<!-- BAYAR -->
+<div class="page" id="p-bayar">
+  <section>
+    <h2><span class="dot dot-hijau"></span>Catat pelunasan</h2>
+    <div class="row2">
+      <div><label>Dari</label><select id="t-dari" onchange="saranJumlah()"></select></div>
+      <div><label>Ke</label><select id="t-ke" onchange="saranJumlah()"></select></div>
+    </div>
+    <label>Jumlah (Rp)</label><input id="t-jml" type="number" inputmode="numeric">
+    <div class="small mt-6" id="t-info"></div>
+    <div class="row2">
+      <div><label>Tanggal</label><input type="date" id="t-tgl"></div>
+      <div><label>Catatan</label><input id="t-cat" placeholder="Opsional"></div>
+    </div>
+    <button class="btn btn-teal submit" id="t-kirim" onclick="kirimTransfer()">Simpan pelunasan</button>
+  </section>
+</div>
