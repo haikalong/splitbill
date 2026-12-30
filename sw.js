@@ -1,6 +1,6 @@
 // Service worker Splitbill: menyimpan tampilan aplikasi agar cepat terbuka.
 // Data (Google Apps Script) tidak pernah disimpan di sini; selalu diambil langsung.
-const CACHE = "splitbill-v3";
+const CACHE = "splitbill-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
   "./css/style.css",
   "./js/pemuat.js",
@@ -12,6 +12,7 @@ const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192
   "./js/biaya.js",
   "./js/simpan.js",
   "./js/pelunasan.js",
+  "./js/profil.js",
   "./js/struk-ai.js",
   "./js/split-cepat.js",
   "./js/kartu.js",
@@ -26,7 +27,8 @@ const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192
   "./components/halaman-split-cepat.html",
   "./components/nav.html",
   "./components/modal-hasil.html",
-  "./components/modal-pin.html"];
+  "./components/modal-pin.html",
+  "./components/modal-profil.html"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

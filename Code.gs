@@ -31,6 +31,7 @@ function doPost(e) {
     if (body.aksi === 'transaksi') hasil = tambahTransaksi_(body.data);
     else if (body.aksi === 'transfer') hasil = tambahTransfer_(body.data);
     else if (body.aksi === 'anggota') hasil = tambahAnggota_(body.data);
+    else if (body.aksi === 'profil') hasil = simpanProfil_(body.data);
     else if (body.aksi === 'hapusTransaksi') hasil = hapusTransaksi_(body.data);
     else if (body.aksi === 'hapusTransfer') hasil = hapusTransfer_(body.data);
     else if (body.aksi === 'cekPin') hasil = { ok: true };
@@ -100,7 +101,7 @@ function bacaSemua_() {
     })
     .filter(function (t) { return t.dari !== '' && t.ke !== ''; });
 
-  return { ok: true, anggota: anggota, transaksi: transaksi, menu: menu, transfer: transfer, diperbarui: new Date().toISOString() };
+  return { ok: true, anggota: anggota, transaksi: transaksi, menu: menu, transfer: transfer, profil: bacaProfil_(), diperbarui: new Date().toISOString() };
 }
 
 function isi_(sheet, kolom) {
@@ -168,6 +169,95 @@ function tambahAnggota_(d) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Anggota');
   sh.getRange(barisKosong_(sh, 1), 1).setValue(teks_(nama));
   return { ok: true };
+}
+
+/* ---------- Profil anggota: rekening bank / e-wallet ---------- */
+// Tab "Profil" (dibuat otomatis): Nama | Rek 1 bank/e-wallet | nomor | atas nama | Rek 2 ... | Diubah.
+// Siapa pun yang tahu PIN grup bisa mengubah. Setiap perubahan dicatat di tab "Log Profil".
+var MAKS_REKENING = 2;
+
+function lembarProfil_(buat) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('Profil');
+  if (!sh && buat) {
+    sh = ss.insertSheet('Profil');
+    sh.getRange(1, 1, 1, 8).setValues([['Nama', 'Rekening 1: bank/e-wallet', 'Rekening 1: nomor', 'Rekening 1: atas nama',
+      'Rekening 2: bank/e-wallet', 'Rekening 2: nomor', 'Rekening 2: atas nama', 'Diubah']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function bacaProfil_() {
+  var sh = lembarProfil_(false), out = {};
+  if (!sh) return out;
+  isi_(sh, 8).forEach(function (r) {
+    var nama = String(r[0]).trim();
+    if (!nama) return;
+    var rek = [];
+    for (var k = 0; k < MAKS_REKENING; k++) {
+      var jenis = String(r[1 + k * 3]).trim(), nomor = String(r[2 + k * 3]).trim(), an = String(r[3 + k * 3]).trim();
+      if (jenis || nomor) rek.push({ jenis: jenis, nomor: nomor, atasNama: an });
+    }
+    var diubah = r[7] instanceof Date ? Utilities.formatDate(r[7], TZ, 'yyyy-MM-dd HH:mm') : String(r[7] || '');
+    out[nama] = { rekening: rek, diubah: diubah };
+  });
+  return out;
+}
+
+function simpanProfil_(d) {
+  var nama = String(d && d.nama || '').trim();
+  cekNama_(nama, daftarAnggota_());
+  var masuk = (d.rekening || []).filter(function (x) {
+    return x && (String(x.jenis || '').trim() || String(x.nomor || '').trim() || String(x.atasNama || '').trim());
+  });
+  if (masuk.length > MAKS_REKENING) throw new Error('Maksimal ' + MAKS_REKENING + ' rekening/e-wallet.');
+  var rek = masuk.map(function (x, i) {
+    var jenis = String(x.jenis || '').trim(), nomor = String(x.nomor || '').trim(), an = String(x.atasNama || '').trim();
+    var ke = 'Rekening ' + (i + 1) + ': ';
+    if (!jenis) throw new Error(ke + 'isi nama bank atau e-wallet.');
+    if (!nomor) throw new Error(ke + 'isi nomornya.');
+    if (!/^\+?[0-9][0-9 .\-]{4,29}$/.test(nomor)) throw new Error(ke + 'nomor hanya boleh berisi angka (5 sampai 30 digit).');
+    if (jenis.length > 30) throw new Error(ke + 'nama bank/e-wallet terlalu panjang.');
+    if (an.length > 60) throw new Error(ke + 'nama pemilik terlalu panjang.');
+    return { jenis: jenis, nomor: nomor, atasNama: an };
+  });
+
+  var sh = lembarProfil_(true);
+  var baris = 0, lama = [];
+  isi_(sh, 8).forEach(function (r, i) { if (!baris && String(r[0]).trim() === nama) { baris = i + 2; lama = r; } });
+  if (!baris) baris = barisKosong_(sh, 1);
+
+  var nilai = [teks_(nama)];
+  for (var k = 0; k < MAKS_REKENING; k++) {
+    var x = rek[k];
+    // Petik di depan nomor menjaga angka 0 di awal (misalnya 0812...) dan mencegah Sheet mengubahnya jadi angka.
+    nilai.push(x ? teks_(x.jenis) : '', x ? "'" + x.nomor : '', x ? teks_(x.atasNama) : '');
+  }
+  nilai.push(new Date());
+  sh.getRange(baris, 1, 1, 8).setValues([nilai]);
+
+  var ringkas = function (list) {
+    return list.length ? list.map(function (x) { return x.jenis + ' ' + x.nomor + (x.atasNama ? ' a.n. ' + x.atasNama : ''); }).join(' ; ') : '(kosong)';
+  };
+  var sebelum = [];
+  for (var j = 0; j < MAKS_REKENING; j++) {
+    if (lama.length && (String(lama[1 + j * 3]).trim() || String(lama[2 + j * 3]).trim()))
+      sebelum.push({ jenis: String(lama[1 + j * 3]).trim(), nomor: String(lama[2 + j * 3]).trim(), atasNama: String(lama[3 + j * 3]).trim() });
+  }
+  logProfil_(nama, ringkas(sebelum), ringkas(rek));
+  return { ok: true };
+}
+
+function logProfil_(nama, sebelum, sesudah) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('Log Profil');
+  if (!sh) {
+    sh = ss.insertSheet('Log Profil');
+    sh.getRange(1, 1, 1, 4).setValues([['Waktu', 'Nama', 'Sebelum', 'Sesudah']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  sh.appendRow([Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'), teks_(nama), teks_(sebelum), teks_(sesudah)]);
 }
 
 /* ---------- Membaca struk dengan Gemini ---------- */

@@ -7,6 +7,7 @@ async function kirimTransfer(){
 }
 function lunasi(dari, ke, jml){ buka("bayar"); $("t-dari").value=dari; $("t-ke").value=ke; $("t-jml").value=jml; saranJumlah(); }
 function saranJumlah(){
+  rekeningPelunasan();
   if(!hitung) return;
   const p = hitung.pasangan.find(x=>x.dari===$("t-dari").value && x.ke===$("t-ke").value);
   $("t-info").textContent = p ? (p.utang>0 ? `Utang ${p.dari} ke ${p.ke} saat ini ${rp(p.utang)}.` : `${p.dari} tidak punya utang ke ${p.ke}.`) : "";
