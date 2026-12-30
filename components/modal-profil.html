@@ -1,0 +1,40 @@
+<div class="modal" id="profilModal" onclick="if(event.target===this)tutupProfil()">
+  <div class="box">
+    <h3 id="pf-judul">Profil</h3>
+    <p class="small" id="pf-diubah"></p>
+
+    <div id="pf-lihat">
+      <div class="mt-12" id="pf-daftar"></div>
+      <div class="row2 mt-12">
+        <button class="btn btn-ghost" onclick="tutupProfil()">Tutup</button>
+        <button class="btn btn-teal" onclick="ubahProfil()">✏️ Ubah rekening</button>
+      </div>
+    </div>
+
+    <div class="sembunyi" id="pf-ubah">
+      <p class="small mt-8">Isi maksimal 2 rekening bank atau e-wallet. Kosongkan semua kolom untuk menghapus satu rekening.</p>
+      <div class="pf-rek">
+        <div class="tebal">Rekening / e-wallet 1</div>
+        <label for="pf-j1">Bank / e-wallet</label><input id="pf-j1" list="daftar-bank" maxlength="30" placeholder="Contoh: BCA atau DANA">
+        <label for="pf-n1">Nomor rekening / HP</label><input id="pf-n1" inputmode="numeric" maxlength="30" placeholder="Contoh: 1234567890">
+        <label for="pf-a1">Atas nama</label><input id="pf-a1" maxlength="60" placeholder="Nama pemilik rekening">
+      </div>
+      <div class="pf-rek">
+        <div class="tebal">Rekening / e-wallet 2 (opsional)</div>
+        <label for="pf-j2">Bank / e-wallet</label><input id="pf-j2" list="daftar-bank" maxlength="30" placeholder="Contoh: GoPay">
+        <label for="pf-n2">Nomor rekening / HP</label><input id="pf-n2" inputmode="numeric" maxlength="30" placeholder="Contoh: 081234567890">
+        <label for="pf-a2">Atas nama</label><input id="pf-a2" maxlength="60" placeholder="Nama pemilik akun">
+      </div>
+      <datalist id="daftar-bank">
+        <option>BCA</option><option>BRI</option><option>BNI</option><option>Mandiri</option><option>BSI</option>
+        <option>BTN</option><option>CIMB Niaga</option><option>Permata</option><option>Danamon</option><option>Bank Jago</option>
+        <option>SeaBank</option><option>blu by BCA</option><option>Jenius</option>
+        <option>DANA</option><option>GoPay</option><option>OVO</option><option>ShopeePay</option><option>LinkAja</option>
+      </datalist>
+      <div class="row2 mt-12">
+        <button class="btn btn-ghost" onclick="tampilProfil()">Batal</button>
+        <button class="btn btn-teal" id="pf-simpan" onclick="simpanProfil()">Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>

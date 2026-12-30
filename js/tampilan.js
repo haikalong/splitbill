@@ -29,7 +29,8 @@ function render(){
       ${!x.o&&!x.i?`<div class="bar z bar-min">Beres</div>`:""}
     </div></div>`).join("");
 
-  $("anggota").innerHTML = D.anggota.map(n=>`<span class="chip">${esc(n)}</span>`).join("");
+  // Ketuk nama untuk melihat atau mengisi rekening; 💳 berarti rekening sudah diisi
+  $("anggota").innerHTML = D.anggota.map(n=>`<span class="chip" onclick="bukaProfil(${jsArg(n)})">${profilDari(n).rekening.length?"💳 ":""}${esc(n)}</span>`).join("");
 
   // isi pilihan nama
   const opsi = D.anggota.map(n=>`<option>${esc(n)}</option>`).join("");

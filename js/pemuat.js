@@ -1,7 +1,7 @@
 /* Pemuat: memasang komponen HTML dari folder components/, lalu menjalankan
    skrip di folder js/ satu per satu sesuai urutan. File baru harus ditambahkan
    ke daftar SKRIP di sini dan ke daftar SHELL di sw.js. */
-const SKRIP = ["inti", "data", "hitung", "tampilan", "catat", "biaya", "simpan", "pelunasan", "struk-ai", "split-cepat", "kartu", "hasil", "pwa", "mulai"];
+const SKRIP = ["inti", "data", "hitung", "tampilan", "catat", "biaya", "simpan", "pelunasan", "profil", "struk-ai", "split-cepat", "kartu", "hasil", "pwa", "mulai"];
 
 // Dipasang paling awal supaya tawaran "Pasang aplikasi" dari browser tidak terlewat
 let promptPasang = null;
