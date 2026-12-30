@@ -1,0 +1,24 @@
+<!-- PERINGKAT (uji coba) -->
+<div class="page" id="p-peringkat">
+  <section class="pr-wadah">
+    <div class="pr-atas">
+      <button class="pr-kembali" onclick="buka('ringkasan')" aria-label="Kembali">←</button>
+      <h2 class="pr-judul">🏆 Peringkat</h2>
+    </div>
+    <div class="seg pr-seg">
+      <button id="pr-m-struk" class="on" onclick="setPeringkat('metrik','struk')">🍜 Bayar struk</button>
+      <button id="pr-m-lunas" onclick="setPeringkat('metrik','lunas')">💸 Pelunasan</button>
+    </div>
+    <div class="seg pr-seg mt-8">
+      <button id="pr-p-bulan" class="on" onclick="setPeringkat('periode','bulan')">Bulan ini</button>
+      <button id="pr-p-semua" onclick="setPeringkat('periode','semua')">Semua waktu</button>
+    </div>
+    <div class="pr-sorot" id="pr-sorot"></div>
+    <div class="pr-sisa" id="pr-sisa"></div>
+    <div class="pr-podium" id="pr-podium"></div>
+  </section>
+  <section class="pr-daftar-wadah">
+    <div id="pr-daftar"></div>
+    <p class="small rapat mt-10" id="pr-ket"></p>
+  </section>
+</div>
