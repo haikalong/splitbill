@@ -129,8 +129,9 @@ function qTotal(){
   Q.nama.forEach((a,i)=>Q.nama.forEach((b,j)=>{
     if(j<=i) return;
     const net = ((owe[a]||{})[b]||0) - ((owe[b]||{})[a]||0);
-    if(Math.round(net)>0) tf.push({dari:a, ke:b, jml:Math.round(net)});
-    else if(Math.round(net)<0) tf.push({dari:b, ke:a, jml:Math.round(-net)});
+    // Selisih di bawah Rp1 hanya sisa pembulatan, jadi tidak perlu transfer.
+    if(net >= 1) tf.push({dari:a, ke:b, jml:Math.round(net)});
+    else if(net <= -1) tf.push({dari:b, ke:a, jml:Math.round(-net)});
   }));
   return {tf, dibayar, bagian, masalah};
 }

@@ -25,7 +25,9 @@ function hitungUtang(d){
   for(const a of nm) for(const b of nm){
     if(a===b) continue;
     const net = ((owe[a]||{})[b]||0) - ((owe[b]||{})[a]||0);
-    pasangan.push({dari:a, ke:b, utang: Math.round(net)>0 ? Math.round(net) : 0});
+    // Bagian bisa berpecahan (misalnya 41.731 / 2 = 20.865,5). Pelunasan memakai angka yang dibulatkan,
+    // jadi sisa di bawah Rp1 adalah sisa pembulatan, bukan utang, dan dianggap lunas.
+    pasangan.push({dari:a, ke:b, utang: net >= 1 ? Math.round(net) : 0});
   }
   return {pasangan, bagian};
 }
