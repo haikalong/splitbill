@@ -45,6 +45,7 @@ function render(){
   renderRiwayat();
   if(itemsStruk) renderStruk();
   preview(); saranJumlah();
+  if(typeof renderPintasanPeringkat === "function"){ renderPintasanPeringkat(); renderPeringkat(); }
 }
 
 let modeRw = "makan", orangRw = "Semua";
